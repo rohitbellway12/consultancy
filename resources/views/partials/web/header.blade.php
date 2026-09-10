@@ -223,8 +223,8 @@
 
 
 @php
-$activeClass = 'text-gold border-b-2 border-gold pb-1.5 font-semibold';
-$normalClass = 'hover:text-gold border-b-2 border-transparent pb-1.5 transition-all duration-200';
+$activeClass = 'text-gold border-b-2 border-gold pb-1 font-semibold';
+$normalClass = 'hover:text-gold border-b-2 border-transparent pb-1 transition-all duration-200';
 @endphp
 
 {{-- ===================== MAIN HEADER ===================== --}}
@@ -234,23 +234,23 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1.5 transition-
     $siteSetting = \App\Models\SiteSetting::first();
     @endphp
 
-    <div class="max-w-7xl mx-auto px-4 lg:px-6">
-        <div class="flex justify-between items-center h-[82px]">
+    <div class="max-w-7xl mx-auto px-4 lg:px-5">
+        <div class="flex justify-between items-center h-[78px]">
 
             <a href="/" class="flex items-center">
                 @if($siteSetting && $siteSetting->header_logo)
                 <img src="{{ asset('storage/' . $siteSetting->header_logo) }}"
                     alt="REIAC Logo"
-                    class="h-14 w-[150px] object-cover">
+                    class="h-12 w-[130px] object-cover">
                 @else
                 <img src="{{ asset('storage/logo/logo-reiac-nobg.png') }}"
                     alt="REIAC Logo"
-                    class="h-14 w-[150px] object-contain">
+                    class="h-12 w-[130px] object-contain">
                 @endif
             </a>
 
             {{-- Desktop Navigation --}}
-            <nav class="hidden lg:flex items-center gap-7 text-[15px] font-medium text-gray-700">
+            <nav class="hidden lg:flex items-center gap-5 text-[13px] font-medium text-gray-700">
 
                 <a href="{{ route('home') }}"
                     class="{{ request()->routeIs('home') ? $activeClass : $normalClass }}">
@@ -285,6 +285,11 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1.5 transition-
                     For Students
                 </a>
 
+                <a href="{{ url('/community') }}"
+                    class="{{ request()->is('community*') ? $activeClass : $normalClass }}">
+                    Community
+                </a>
+
                 {{-- ===================== NOTICE TAB ===================== --}}
                 <a href="{{ route('frontend.notices.index') }}"
                     class="{{ request()->routeIs('frontend.notices.*') ? $activeClass : $normalClass }} relative inline-flex items-center gap-1">
@@ -301,7 +306,7 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1.5 transition-
                         </span>
                         @endif
                 </a>
-               <a href="{{ route('visa.calculator') }}" class="{{ request()->routeIs('visa.calculator') ? $activeClass : $normalClass }}">
+                <a href="{{ route('visa.calculator') }}" class="{{ request()->routeIs('visa.calculator') ? $activeClass : $normalClass }}">
                     F-2-7 Points Calculator
                 </a>
 
@@ -392,6 +397,11 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1.5 transition-
             <a href="{{ route('apply.index') }}"
                 class="block rounded-lg px-3 py-3 {{ request()->routeIs('apply.*') ? 'bg-gold/10 text-gold font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gold' }}">
                 For Students
+            </a>
+
+            <a href="{{ url('/community') }}"
+                class="block rounded-lg px-3 py-3 {{ request()->is('community*') ? 'bg-gold/10 text-gold font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gold' }}">
+                Community
             </a>
 
             {{-- ===================== MOBILE NOTICE TAB ===================== --}}

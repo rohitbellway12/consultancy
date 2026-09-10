@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coming Soon – COMMUNITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0a1a3e 0%, #1a2f5e 50%, #2b4d97 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .gold { color: #dca737; }
+        .bg-gold { background-color: #dca737; }
+        .border-gold { border-color: #dca737; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+        }
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .float { animation: float 6s ease-in-out infinite; }
+        .pulse-slow { animation: pulse-slow 4s ease-in-out infinite; }
+        .spin-slow { animation: spin-slow 20s linear infinite; }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #dca737 0%, #f4d77a 50%, #dca737 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- Background Decorative Elements -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute -top-40 -right-40 w-96 h-96 bg-gold/20 rounded-full blur-3xl pulse-slow"></div>
+        <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl pulse-slow" style="animation-delay: 2s;"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gold/5 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="relative z-10 max-w-3xl w-full text-center">
+
+        <!-- Logo / Brand -->
+        <div class="mb-8 flex justify-center">
+            <div class="glass px-6 py-3 rounded-full inline-flex items-center gap-3 float">
+                <div class="w-10 h-10 rounded-full bg-gold flex items-center justify-center">
+                    <i class="fa-solid fa-graduation-cap text-white text-lg"></i>
+                </div>
+                <span class="text-white font-extrabold text-lg tracking-wider">COMMUNITY</span>
+            </div>
+        </div>
+
+        <!-- Main Heading -->
+        <div class="mb-8">
+            <div class="inline-flex items-center gap-2 bg-gold/20 text-gold px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-6 border border-gold/30">
+                <span class="w-2 h-2 bg-gold rounded-full animate-ping"></span>
+                Something Amazing is Coming
+            </div>
+
+            <h1 class="text-5xl md:text-7xl font-black text-white leading-tight mb-4">
+                Coming
+                <span class="gradient-text"> Soon</span>
+            </h1>
+
+            <p class="text-white/70 text-base md:text-lg max-w-xl mx-auto leading-relaxed">
+                We're working hard to bring you an incredible experience. Stay tuned for something extraordinary that's about to launch.
+            </p>
+        </div>
+
+        <!-- Countdown Timer -->
+        <div class="glass rounded-3xl p-6 md:p-8 mb-8">
+            <div class="grid grid-cols-4 gap-3 md:gap-6">
+                <div class="text-center">
+                    <div id="days" class="text-3xl md:text-5xl font-black text-white mb-1">00</div>
+                    <div class="text-[10px] md:text-xs text-gold font-bold uppercase tracking-wider">Days</div>
+                </div>
+                <div class="text-center">
+                    <div id="hours" class="text-3xl md:text-5xl font-black text-white mb-1">00</div>
+                    <div class="text-[10px] md:text-xs text-gold font-bold uppercase tracking-wider">Hours</div>
+                </div>
+                <div class="text-center">
+                    <div id="minutes" class="text-3xl md:text-5xl font-black text-white mb-1">00</div>
+                    <div class="text-[10px] md:text-xs text-gold font-bold uppercase tracking-wider">Minutes</div>
+                </div>
+                <div class="text-center">
+                    <div id="seconds" class="text-3xl md:text-5xl font-black text-white mb-1">00</div>
+                    <div class="text-[10px] md:text-xs text-gold font-bold uppercase tracking-wider">Seconds</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Social Icons -->
+        <div class="flex items-center justify-center gap-4 mb-8">
+            <a href="#" class="w-11 h-11 rounded-full glass flex items-center justify-center text-white/70 hover:text-gold hover:border-gold/50 transition-all">
+                <i class="fa-brands fa-facebook-f"></i>
+            </a>
+            <a href="#" class="w-11 h-11 rounded-full glass flex items-center justify-center text-white/70 hover:text-gold hover:border-gold/50 transition-all">
+                <i class="fa-brands fa-instagram"></i>
+            </a>
+            <a href="#" class="w-11 h-11 rounded-full glass flex items-center justify-center text-white/70 hover:text-gold hover:border-gold/50 transition-all">
+                <i class="fa-brands fa-twitter"></i>
+            </a>
+            <a href="#" class="w-11 h-11 rounded-full glass flex items-center justify-center text-white/70 hover:text-gold hover:border-gold/50 transition-all">
+                <i class="fa-brands fa-linkedin-in"></i>
+            </a>
+        </div>
+
+        <!-- Notify Form -->
+        <div class="glass rounded-2xl p-4 max-w-md mx-auto">
+            <p class="text-white/60 text-xs mb-3 font-medium">Get notified when we launch:</p>
+            <form id="notifyForm" class="flex flex-col sm:flex-row gap-2">
+                <input
+                    type="email"
+                    id="emailInput"
+                    placeholder="Enter your email"
+                    required
+                    class="flex-1 bg-white/10 border border-white/20 text-white placeholder-white/40 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:border-gold transition-colors"
+                >
+                <button
+                    type="submit"
+                    id="notifyBtn"
+                    class="bg-gold hover:bg-amber-500 text-slate-900 font-bold px-5 py-2.5 rounded-xl text-sm transition-all shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                >
+                    <i class="fa-solid fa-bell"></i>
+                    Notify Me
+                </button>
+            </form>
+        </div>
+
+        <!-- Back to Main -->
+        <div class="mt-8">
+            <a href="/consultancy/" class="text-white/50 hover:text-gold text-sm font-medium transition-colors inline-flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left text-xs"></i>
+                Back to REIAC Global
+            </a>
+        </div>
+
+    </div>
+
+    <script>
+        // Countdown Timer - Set launch date (30 days from now)
+        const launchDate = new Date();
+        launchDate.setDate(launchDate.getDate() + 30);
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = launchDate.getTime() - now;
+
+            if (distance < 0) {
+                document.getElementById('days').textContent = '00';
+                document.getElementById('hours').textContent = '00';
+                document.getElementById('minutes').textContent = '00';
+                document.getElementById('seconds').textContent = '00';
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('days').textContent = String(days).padStart(2, '0');
+            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+
+        // Notify Form Handler
+        document.getElementById('notifyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            const btn = document.getElementById('notifyBtn');
+            const originalContent = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Submitting...';
+
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Subscribed!';
+                btn.classList.remove('bg-gold', 'hover:bg-amber-500');
+                btn.classList.add('bg-emerald-500');
+                document.getElementById('emailInput').value = '';
+
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                    btn.classList.remove('bg-emerald-500');
+                    btn.classList.add('bg-gold', 'hover:bg-amber-500');
+                }, 2500);
+            }, 1000);
+        });
+    </script>
+
+</body>
+</html>

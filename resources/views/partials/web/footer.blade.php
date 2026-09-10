@@ -91,6 +91,7 @@
                 <li><a href="{{route('home')}}" class="hover:text-gold">Home</a></li>
                 <li><a href="{{route('aboutUs')}}" class="hover:text-gold">About Us</a></li>
                 <li><a href="{{ route('apply.index') }}" class="hover:text-gold">For Students</a></li>
+                <li><a href="{{ url('/community') }}" class="hover:text-gold">Community</a></li>
                 <li><a href="{{route('contact')}}" class="hover:text-gold">Contact Us</a></li>
             </ul>
         </div>
