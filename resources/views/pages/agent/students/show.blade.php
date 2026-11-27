@@ -443,7 +443,7 @@
                 <div class="flex items-center gap-3">
                     <i class="fa-solid fa-file-pdf text-3xl text-purple-600"></i>
                     <div>
-                        <div class="font-bold text-purple-950 text-base">Official Offer Letter Issued</div>
+                        <div class="font-bold text-purple-950 text-base">{{ $offerDoc['admin_comment'] ?: 'Official Offer Letter Issued' }}</div>
                         <div class="text-xs text-purple-700 font-medium mt-0.5">{{ $offerDoc['name'] }} • Uploaded on {{ $offerDoc['uploaded_at'] }}</div>
                         <span class="inline-block mt-1 px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-extrabold">
                             ✓ Uploaded & Verified by REIAC Admin
@@ -453,7 +453,7 @@
                 <div class="flex items-center gap-2">
                     <a href="{{ $offerDoc['url'] }}" target="_blank"
                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-download"></i> View & Download Offer Letter
+                        <i class="fa-solid fa-download"></i> View & Download {{ $offerDoc['admin_comment'] ?: 'Offer Letter' }}
                     </a>
                 </div>
             </div>

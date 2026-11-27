@@ -415,7 +415,7 @@
                         </div>
                         <div>
                             <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block mb-1">
-                                ✓ Official Offer Letter Uploaded
+                                ✓ {{ $offerDoc->admin_comment ?: 'Official Offer Letter Uploaded' }}
                             </span>
                             <div class="font-bold text-slate-900 text-sm">{{ $offerDoc->document_name }}</div>
                             <div class="text-xs text-slate-500">Uploaded on {{ $offerDoc->created_at->format('d M Y, h:i A') }}</div>
@@ -429,19 +429,48 @@
                 </div>
                 @endif
 
-                <form action="{{ route('admin.students.upload-offer-letter', $student) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+                <form action="{{ route('admin.students.upload-offer-letter', $student) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                            {{ $offerDoc ? 'Replace / Re-upload Offer Letter (PDF, DOCX, JPG - Max 10MB)' : 'Select Official Offer Letter File (PDF, DOCX, JPG - Max 10MB)' }}
+                            Document / Notification Title
                         </label>
-                        <input type="file" name="offer_letter_file" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        <input type="text" name="notification_title"
+                            value="{{ old('notification_title', $offerDoc?->admin_comment ?: 'Official Offer Letter Available') }}"
+                            required
+                            placeholder="Official Offer Letter Available"
+                            class="w-full text-xs text-slate-800 bg-white border border-purple-200 rounded-xl p-2.5 focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600 shadow-sm">
+                        <p class="text-[11px] text-slate-400 mt-1">
+                            Default: <strong>Official Offer Letter Available</strong>. You can change it (e.g. <em>Request for extra document</em>).
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                            Email Message / Body Content (Optional)
+                        </label>
+                        <textarea id="emailMessageEditor" name="notification_message" rows="4"
+                            placeholder="Enter custom email message for the agent (or leave empty to send automatic text)..."
+                            class="w-full text-xs text-slate-800 bg-white border border-purple-200 rounded-xl p-2.5 focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600 shadow-sm">{{ old('notification_message') }}</textarea>
+                        <p class="text-[11px] text-slate-400 mt-1">
+                            Optional. Use the rich text editor to format text, add bullet points, or instructions. If left blank, an automatic message including your title will be sent.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                            {{ $offerDoc ? 'Replace / Re-upload File (Optional - PDF, DOCX, JPG - Max 10MB)' : 'Select File (Optional - PDF, DOCX, JPG - Max 10MB)' }}
+                        </label>
+                        <input type="file" name="offer_letter_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                             class="w-full text-xs text-slate-500 bg-white border border-purple-200 rounded-xl p-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200">
+                        <p class="text-[11px] text-slate-400 mt-1">
+                            Optional. Attach a document if available, or leave empty to just send the title / request notification.
+                        </p>
                     </div>
 
                     <button type="submit" class="px-5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-xs transition-colors shadow-sm flex items-center gap-2">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                        <span>{{ $offerDoc ? 'Replace Offer Letter & Notify Agent' : 'Upload Offer Letter & Notify Agent' }}</span>
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Send / Update & Notify Agent</span>
                     </button>
                 </form>
             </div>
@@ -522,3 +551,68 @@
 
 </div>
 @endsection
+
+@push('styles')
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
+    <style>
+        .ck-editor__editable_inline {
+            min-height: 140px !important;
+            max-height: 320px !important;
+            font-size: 13px !important;
+            line-height: 1.6 !important;
+            border-bottom-left-radius: 12px !important;
+            border-bottom-right-radius: 12px !important;
+        }
+        .ck.ck-toolbar {
+            border-top-left-radius: 12px !important;
+            border-top-right-radius: 12px !important;
+            background: #faf5ff !important;
+            border-color: #e9d5ff !important;
+        }
+        .ck.ck-editor__main>.ck-editor__editable {
+            border-color: #e9d5ff !important;
+            background: #ffffff !important;
+        }
+    </style>
+@endpush
+
+@push('scripts')
+<script>
+    (function () {
+        function initEmailEditor() {
+            const editorEl = document.querySelector('#emailMessageEditor');
+            if (!editorEl || editorEl.dataset.ckeditorInit || typeof ClassicEditor === 'undefined') return;
+            editorEl.dataset.ckeditorInit = 'true';
+
+            ClassicEditor
+                .create(editorEl, {
+                    toolbar: [
+                        'heading', '|',
+                        'bold', 'italic', 'underline', '|',
+                        'bulletedList', 'numberedList', '|',
+                        'link', '|',
+                        'undo', 'redo'
+                    ],
+                    placeholder: 'Type custom email message or instructions for the agent here (optional)...'
+                })
+                .then(editor => {
+                    const form = editorEl.closest('form');
+                    if (form) {
+                        form.addEventListener('submit', () => {
+                            editorEl.value = editor.getData();
+                        });
+                    }
+                })
+                .catch(err => {
+                    console.error('CKEditor init error:', err);
+                });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initEmailEditor);
+        } else {
+            initEmailEditor();
+        }
+    })();
+</script>
+@endpush

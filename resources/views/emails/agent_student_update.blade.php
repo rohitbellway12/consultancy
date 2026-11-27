@@ -76,6 +76,11 @@
             color: #475569;
             margin-bottom: 24px;
         }
+        .msg-text p { margin: 0 0 12px 0; }
+        .msg-text p:last-child { margin-bottom: 0; }
+        .msg-text ul, .msg-text ol { margin: 8px 0 14px 22px; padding: 0; }
+        .msg-text li { margin-bottom: 4px; }
+        .msg-text strong { color: #1e293b; font-weight: 700; }
 
         /* Detail box */
         .detail-box {
@@ -174,7 +179,7 @@
 
         <!-- Greeting -->
         <p class="greeting">Dear {{ $agentName }},</p>
-        <p class="msg-text">{{ $body }}</p>
+        <div class="msg-text">{!! $body !!}</div>
 
         <!-- Details Table -->
         @if(!empty($details))

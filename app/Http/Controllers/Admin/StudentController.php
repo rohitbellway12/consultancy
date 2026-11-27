@@ -237,77 +237,117 @@ class StudentController extends Controller
     public function uploadOfferLetter(Request $request, Student $student)
     {
         $request->validate([
-            'offer_letter_file' => ['required', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
+            'offer_letter_file'    => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
+            'notification_title'   => ['nullable', 'string', 'max:255'],
+            'notification_message' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $file     = $request->file('offer_letter_file');
-        $fileName = $file->getClientOriginalName();
-        $filePath = $file->store('student_documents/offer_letters', 'public');
+        $customTitle   = trim($request->input('notification_title')) ?: 'Official Offer Letter Available';
+        $rawMessage    = trim($request->input('notification_message') ?? '');
+        $strippedText  = trim(strip_tags($rawMessage));
+        $customMessage = !empty($strippedText) ? $rawMessage : null;
+        $hasFile       = $request->hasFile('offer_letter_file');
+        $fileName      = null;
 
-        // Check if offer letter already exists for this student
-        $existing = StudentDocument::where('student_id', $student->id)
-            ->where('document_type', 'offer_letter')
-            ->first();
+        if ($hasFile) {
+            $file     = $request->file('offer_letter_file');
+            $fileName = $file->getClientOriginalName();
+            $filePath = $file->store('student_documents/offer_letters', 'public');
 
-        if ($existing) {
-            Storage::disk('public')->delete($existing->file_path);
-            $existing->update([
-                'document_name' => $fileName,
-                'file_path'     => $filePath,
-                'file_size'     => $file->getSize(),
-                'mime_type'     => $file->getClientMimeType(),
-                'status'        => 'verified',
-                'admin_comment' => null,
-            ]);
-            $document = $existing;
+            // Check if offer letter already exists for this student
+            $existing = StudentDocument::where('student_id', $student->id)
+                ->where('document_type', 'offer_letter')
+                ->first();
+
+            if ($existing) {
+                if ($existing->file_path) {
+                    Storage::disk('public')->delete($existing->file_path);
+                }
+                $existing->update([
+                    'document_name' => $fileName,
+                    'file_path'     => $filePath,
+                    'file_size'     => $file->getSize(),
+                    'mime_type'     => $file->getClientMimeType(),
+                    'status'        => 'verified',
+                    'admin_comment' => $customTitle,
+                ]);
+            } else {
+                StudentDocument::create([
+                    'student_id'    => $student->id,
+                    'agent_id'      => $student->agent_id,
+                    'document_type' => 'offer_letter',
+                    'document_name' => $fileName,
+                    'file_path'     => $filePath,
+                    'file_size'     => $file->getSize(),
+                    'mime_type'     => $file->getClientMimeType(),
+                    'is_mandatory'  => true,
+                    'status'        => 'verified',
+                    'admin_comment' => $customTitle,
+                ]);
+            }
+
+            if ($student->status === 'university_assigned') {
+                $student->update(['status' => 'offer_letter']);
+            }
         } else {
-            $document = StudentDocument::create([
-                'student_id'    => $student->id,
-                'agent_id'      => $student->agent_id,
-                'document_type' => 'offer_letter',
-                'document_name' => $fileName,
-                'file_path'     => $filePath,
-                'file_size'     => $file->getSize(),
-                'mime_type'     => $file->getClientMimeType(),
-                'is_mandatory'  => true,
-                'status'        => 'verified',
-            ]);
-        }
-
-        if ($student->status === 'university_assigned') {
-            $student->update(['status' => 'offer_letter']);
+            // If no new file uploaded, update admin_comment if document already exists
+            $existing = StudentDocument::where('student_id', $student->id)
+                ->where('document_type', 'offer_letter')
+                ->first();
+            if ($existing) {
+                $existing->update([
+                    'admin_comment' => $customTitle,
+                ]);
+            }
         }
 
         // Notify Agent
         if ($student->agent) {
+            $plainTextMsg = $customMessage ? trim(preg_replace('/\s+/', ' ', strip_tags($customMessage))) : null;
+            $notifMsg = $plainTextMsg ?: ($hasFile
+                ? "Admin uploaded: {$customTitle} for student {$student->full_name}."
+                : "Admin update: {$customTitle} for student {$student->full_name}.");
+
             AgentNotification::create([
                 'agent_id' => $student->agent_id,
                 'type'     => 'offer_letter_uploaded',
-                'title'    => 'Official Offer Letter Uploaded',
-                'message'  => "Admin uploaded official Offer Letter for student {$student->full_name}.",
+                'title'    => $customTitle,
+                'message'  => $notifMsg,
                 'link'     => route('agent.students.show', $student->id),
             ]);
+
+            $details = [
+                'Student Name'    => $student->full_name,
+                'Title / Request' => $customTitle,
+            ];
+            if ($fileName) {
+                $details['Attached File'] = $fileName;
+            }
+            if ($plainTextMsg) {
+                $details['Admin Instructions'] = $plainTextMsg;
+            }
+            $details['Sent By'] = 'REIAC Global Admin';
+
+            $emailMsg = $customMessage ?: ($hasFile
+                ? "Great news! REIAC Global admin team has uploaded/updated: {$customTitle} for student {$student->full_name}. You can view and download it directly from your agent portal."
+                : "Important update! REIAC Global admin team has sent a request/notification: '{$customTitle}' for student {$student->full_name}. Please check your agent portal for details.");
 
             $this->sendAgentEmail(
                 agent: $student->agent,
                 actionType: 'status_updated',
-                actionTitle: '📜 Official Offer Letter Available',
+                actionTitle: '📜 ' . $customTitle,
                 studentName: $student->full_name,
-                message: "Great news! REIAC Global admin team has uploaded the official Offer Letter for student {$student->full_name}. You can view and download it directly from your agent portal.",
+                message: $emailMsg,
                 portalLink: route('agent.students.show', $student->id),
-                details: [
-                    'Student Name'  => $student->full_name,
-                    'Document Name' => $fileName,
-                    'Uploaded By'   => 'REIAC Global Admin',
-                ]
+                details: $details
             );
         }
 
-        $this->log('upload_offer_letter', 'students', "Admin uploaded official offer letter for {$student->full_name}");
+        $this->log('upload_offer_letter', 'students', "Admin sent update '{$customTitle}' for {$student->full_name}");
 
         return back()
-            ->with('active_tab', 'documents')
-            ->with('success', "Official Offer Letter uploaded successfully.");
+            ->with('active_tab', 'status')
+            ->with('success', "{$customTitle} processed and Agent notified successfully.");
     }
 
     public function uploadDocument(Request $request, Student $student)

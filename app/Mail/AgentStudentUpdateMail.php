@@ -49,7 +49,7 @@ class AgentStudentUpdateMail extends Mailable
             'removal_rejected'    => '❌ Document Removal Rejected',
         ];
 
-        $prefix = $subjectPrefixes[$this->actionType] ?? '📩 Portal Update';
+        $prefix = !empty($this->actionTitle) ? $this->actionTitle : ($subjectPrefixes[$this->actionType] ?? '📩 Portal Update');
 
         return new Envelope(
             subject: "{$prefix} – {$this->studentName} | REIAC Global"
