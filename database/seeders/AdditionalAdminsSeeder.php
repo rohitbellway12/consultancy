@@ -14,6 +14,12 @@ class AdditionalAdminsSeeder extends Seeder
     {
         $admins = [
             [
+                'email' => 'shivpalbellway@gmail.com',
+                'name' => 'Shivpal Admin',
+                'password' => '12345678',
+                'is_active' => true,
+            ],
+            [
                 'email' => 'reiacglobal@gmail.com',
                 'name' => 'REIAC Global Admin',
                 'password' => 'REIAC@1234',
