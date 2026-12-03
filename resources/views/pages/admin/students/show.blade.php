@@ -70,11 +70,12 @@
         {{-- Application Phase Timeline --}}
         <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 overflow-x-auto">
             <div class="flex items-center gap-1 min-w-max">
+                @php $hasAfterGrad = !empty($student->after_graduation_status); @endphp
                 @foreach($statuses as $sKey => $sInfo)
                     @php
                         $sIdx = array_search($sKey, $statusKeys);
-                        $isDone = $sIdx < $currentIdx;
-                        $isCurr = $sKey === $student->status;
+                        $isDone = ($sIdx < $currentIdx) || ($sKey === 'completed' && $student->status === 'completed' && $hasAfterGrad);
+                        $isCurr = ($sKey === $student->status) && !($sKey === 'completed' && $hasAfterGrad);
                     @endphp
                     <div class="flex items-center">
                         <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all
@@ -84,11 +85,18 @@
                             <i class="fa-solid {{ $isDone ? 'fa-check' : $sInfo['icon'] }} text-[10px]"></i>
                             <span>{{ $sInfo['label'] }}</span>
                         </div>
-                        @if(!$loop->last)
                         <i class="fa-solid fa-chevron-right text-slate-300 text-[10px] mx-1"></i>
-                        @endif
                     </div>
                 @endforeach
+
+                {{-- Step 7: After Graduation --}}
+                <div class="flex items-center">
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all
+                        {{ $hasAfterGrad ? 'bg-primary text-white shadow' : 'bg-slate-100 text-slate-400' }}">
+                        <i class="fa-solid {{ $hasAfterGrad ? 'fa-graduation-cap' : 'fa-user-graduate' }} text-[10px]"></i>
+                        <span>After Graduation{{ $hasAfterGrad ? ': ' . $student->after_graduation_status : '' }}</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -97,9 +105,10 @@
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="flex border-b border-slate-200/80 overflow-x-auto">
             @foreach([
-                ['key'=>'overview',   'icon'=>'fa-address-card',    'label'=>'Student Overview'],
-                ['key'=>'documents',  'icon'=>'fa-folder-open',     'label'=>'Documents Review'],
-                ['key'=>'status',     'icon'=>'fa-sliders',         'label'=>'Manage Status'],
+                ['key'=>'overview',         'icon'=>'fa-address-card',  'label'=>'Student Overview'],
+                ['key'=>'documents',        'icon'=>'fa-folder-open',   'label'=>'Documents Review'],
+                ['key'=>'status',           'icon'=>'fa-sliders',       'label'=>'Manage Status'],
+                ['key'=>'after_graduation', 'icon'=>'fa-user-graduate', 'label'=>'After Graduation'],
             ] as $tab)
             <button
                 @click="activeTab = '{{ $tab['key'] }}'"
@@ -151,6 +160,39 @@
                         <span class="font-bold text-slate-800 text-sm block mt-0.5">{{ $field['value'] }}</span>
                     </div>
                     @endforeach
+                </div>
+            </div>
+
+            {{-- Language, Program, University & After Graduation --}}
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Language, Program, University &amp; After Graduation</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="p-3.5 bg-sky-50/60 rounded-xl border border-sky-100">
+                        <span class="text-[11px] text-sky-700 font-bold block">English Language</span>
+                        <span class="font-black text-slate-900 text-sm block mt-0.5">{{ $student->english_language_level ?: 'Not Specified' }}</span>
+                    </div>
+                    <div class="p-3.5 bg-blue-50/60 rounded-xl border border-blue-100">
+                        <span class="text-[11px] text-blue-600 font-bold block">Korean Language</span>
+                        <span class="font-black text-slate-900 text-sm block mt-0.5">{{ $student->korean_language_level ?: 'Not Specified' }}</span>
+                    </div>
+                    <div class="p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-100">
+                        <span class="text-[11px] text-emerald-700 font-bold block">Degree Program</span>
+                        <span class="font-black text-slate-900 text-sm block mt-0.5">{{ $student->degree_program ?: 'Not Specified' }}</span>
+                    </div>
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                        <span class="text-[11px] text-slate-400 font-semibold block">Assigned University</span>
+                        <span class="font-black text-slate-900 text-sm block mt-0.5">{{ $student->university?->name ?? $student->university_name ?? 'Not Assigned' }}</span>
+                    </div>
+                    <div class="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200/70 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] text-amber-700 font-bold block">After Graduation</span>
+                            <span class="font-black text-slate-900 text-sm block mt-0.5">{{ $student->after_graduation_status ?: 'Not Updated' }}</span>
+                        </div>
+                        <button type="button" @click="activeTab = 'after_graduation'"
+                                class="text-[11px] font-bold text-amber-800 hover:underline shrink-0 cursor-pointer">
+                            Update →
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -498,6 +540,66 @@
                 </div>
             </div>
             @endif
+        </div>
+
+        {{-- ════════════════════════════════════════════
+         |  TAB 4: AFTER GRADUATION
+         |════════════════════════════════════════════ --}}
+        <div x-show="activeTab === 'after_graduation'" class="p-6 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-user-graduate text-primary"></i>
+                        <span>After Graduation Outcome</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Select the student's post-graduation status. This updates the After Graduation counts on the University Dashboard.</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl text-xs font-bold border self-start sm:self-auto
+                    {{ $student->after_graduation_status ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-500 border-slate-200' }}">
+                    Current: {{ $student->after_graduation_status ?: 'Not Updated / Currently Enrolled' }}
+                </span>
+            </div>
+
+            <form action="{{ route('admin.students.update-after-graduation', $student) }}" method="POST" class="space-y-5">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="redirect_tab" value="after_graduation">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    @foreach([
+                        ['value' => '',               'label' => 'Currently Enrolled', 'sub' => 'Not graduated yet / reset',  'icon' => 'fa-book-open'],
+                        ['value' => 'Return Country', 'label' => 'Return Country',     'sub' => 'Returned to home country',   'icon' => 'fa-plane-departure'],
+                        ['value' => 'Working',        'label' => 'Working',            'sub' => 'Employed after graduation',  'icon' => 'fa-briefcase'],
+                        ['value' => 'Job Searching',  'label' => 'Job Searching',      'sub' => 'Actively seeking a job',     'icon' => 'fa-magnifying-glass'],
+                    ] as $gradOpt)
+                    @php
+                        $isSelected = ($student->after_graduation_status ?? '') === $gradOpt['value'];
+                    @endphp
+                    <label class="relative flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all
+                        {{ $isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-white' }}">
+                        <input type="radio"
+                               name="after_graduation_status"
+                               value="{{ $gradOpt['value'] }}"
+                               {{ $isSelected ? 'checked' : '' }}
+                               class="mt-1 text-primary focus:ring-primary cursor-pointer">
+                        <div>
+                            <div class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+                                <i class="fa-solid {{ $gradOpt['icon'] }} text-xs text-primary"></i>
+                                <span>{{ $gradOpt['label'] }}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">{{ $gradOpt['sub'] }}</div>
+                        </div>
+                    </label>
+                    @endforeach
+                </div>
+
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button type="submit" class="px-6 py-2.5 bg-primary hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors shadow-sm flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-save"></i>
+                        <span>Save After Graduation Status</span>
+                    </button>
+                </div>
+            </form>
         </div>
 
     </div>

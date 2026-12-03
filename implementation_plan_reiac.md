@@ -1,12 +1,12 @@
-# REIAC Global – Agent Portal & Agency Dashboard Scope (Implementation Plan)
+# REIAC Global – Agent & University Portal Implementation Plan
 
-Is plan me **Agent Portal (Registration, Admin Approval, Login, Dashboard)** aur **Agency Scope Features** ka complete Non-Technical & Technical blueprint hai.
+Is plan me **Agent Portal (Registration, Admin Approval, Login, Dashboard)**, **University Portal (Registration, Dedicated Login, Completed Students Directory)**, **Interactive Multi-Lingual Notification Dispatcher**, **Student Profile Enhancements**, aur **Bulk Student Import** ka complete Non-Technical & Technical blueprint hai.
 
 ---
 
 ## 📢 Part 1: Non-Technical Overview (Business & Client Explanation)
 
-Ye system **REIAC Global** ke Agencies/Agents ke liye ek dedicated web portal banayega, jisse agents aasani se apne students ke applications aur documents manage kar sakein, aur Admin har step par update rahe.
+Ye system **REIAC Global** ke Agencies/Agents aur **Partner Universities** ke liye dedicated web portals banata hai, jisse complete international student recruitment, document verification, multi-lingual communication, aur administrative oversight ek centralized platform par chal sake.
 
 ### 1. Agent Account & Registration Flow (Admin Approval)
 - **Registration**: Jab koi new Agent/Agency form bharega, unka account **"Pending Approval"** state me create hoga.
@@ -25,7 +25,7 @@ Ye system **REIAC Global** ke Agencies/Agents ke liye ek dedicated web portal ba
 
 ### 4. Mandatory Document Upload System (Popup Modal Checklist)
 - Single direct file upload ki jagah, **Upload Documents** par click karte hi ek **Checklist Popup Modal** khulega.
-- Checklist me 5-6 mandatory documents honge:
+- Checklist me mandatory documents honge:
   - `✓ Passport`
   - `✓ Academic Transcript`
   - `✓ IELTS / PTE Result`
@@ -37,7 +37,7 @@ Ye system **REIAC Global** ke Agencies/Agents ke liye ek dedicated web portal ba
 ### 5. Document Removal Request Workflow (No Direct Delete)
 - Agent direct document delete nahi kar sakta.
 - **"Delete" button ki jagah "Request Removal"** button hoga.
-- Click karne parReason popup khulega. Agent ko removal ka reason likhna hoga.
+- Click karne par reason popup khulega. Agent ko removal ka reason likhna hoga.
 - Submit karne par Admin ko instantly email notification aur in-app alert chala jayega.
 - Admin review karega aur **Approve / Reject** karega. Approve hone par hi document remove hoga aur Agent ko alert milega.
 
@@ -56,27 +56,89 @@ Ye system **REIAC Global** ke Agencies/Agents ke liye ek dedicated web portal ba
 
 ---
 
+### 8. Dedicated University Portal & Registration Flow
+- **Admin University Registration**: Admin panel me ek naya module hoga (`/admin/universities`) jahan se Admin new University create/register karega.
+- **Registration Fields**:
+  1. `University Name`
+  2. `University Code` (e.g. UNV-001)
+  3. `Unique Code` (University ka unique identifier)
+  4. `Official Email`
+  5. `Phone Number`
+  6. `Password & Confirm Password` (Admin dwara set kiya gaya secure credential)
+- **Dedicated University Login**: Universities ke liye dedicated login portal hoga (`/university/login`), jahan se authorized university representative login karega.
+- **University Dashboard**: University ko apna personalized dashboard dikhega jahan unhe assigned students ka summary, alerts, aur quick actions milenge.
+
+### 9. University Assigned Students Directory (Completed Only)
+- **Strict Data Privacy**: University ko **sirf aur sirf wahi students** dikhenge jo Admin ne us particular University ko **assign** kiye hain.
+- **Completed Status Filter**: University portal par sirf wahi students aayenge jinki application aur documents **"Completed"** status me hain.
+- **Batch Selection (Checkboxes)**: Har student row par checkbox aur table top par "Select All" checkbox hoga, jisse single, multiple, ya sabhi students ko select karke actions liye ja sakein.
+
+### 10. Smart Student Notification Dispatcher with 5-Language Translation
+University portal me ek interactive dispatch tool hoga jo University aur Student ke beech official communications ko handle karega:
+- **Header:** `Notify Students`
+- **Document / Notification Title:** Input field jisme default value `"Official Notice & Documents"` hogi (customizable).
+- **Email Message / Body Content (Rich Text Editor):** CKEditor toolbar ke sath rich-text input (headings, bold, lists, links) taaki clear instructions likhi ja sakein.
+- **5-Language Smart Translation (Google Translate Integration):**
+  - Message ko compose karne ke baad sender ek click me ise **5 regional languages** me translate kar sakta hai taaki international students apni native bhasha me samajh sakein:
+    1. 🇬🇧 **English**
+    2. 🇳🇵 **Nepali**
+    3. 🇰🇷 **Korean**
+    4. 🇧🇩 **Bengali (Bangladeshi)**
+    5. 🇱🇰 **Sinhala / Tamil (Sri Lankan)**
+- **Attach File (Optional):** Notice, guidelines, ya admission material attach karne ke liye file upload input (PDF, DOCX, JPG - Max 10MB).
+- **Select Students:** Checkboxes ke through specific students ya all assigned students ko target karne ki suvidha.
+- **Action Button:** `Send / Update Student Notification`
+- **Branded Email Template Footer:** Har sent email ke bottom par official branding hogi: **Sent via REIAC Global on behalf of [University Name]**.
+
+### 11. Admin-to-University Real-Time Alerts
+- Admin Panel me option hoga jahan se Admin direct kisi specific University ya sabhi Universities ko alerts/notices bhej sake.
+- Ye alert University ke Dashboard par instant notification badge aur banner ke roop me show hoga.
+
+### 12. Student Profile Enhancements (Admin Edit Page)
+Student ke edit page (`/admin/students/{id}/edit`) par Admin ke liye 2 nayi administrative fields add hongi:
+1. **Korean Level Language:** Student ka Korean language proficiency standard (e.g. TOPIK Level 1 to 6 ya course status).
+2. **Interview / Meeting Mode:** Interview details record karne ke liye dropdown + custom input (e.g. Online Meeting, In-person, Interview Scheduled notes).
+
+### 13. Bulk Student Import Tool (Excel / CSV)
+- Admin panel me **"Import Students"** tool provide kiya jayega.
+- Ek standard downloadable sample template hoga (Excel/CSV).
+- File upload karte hi single click me batch students create aur validate ho jayenge.
+
+---
+
 ## 🛠️ Part 2: Technical Architecture & Implementation Blueprint
 
 ```mermaid
 graph TD
-    AgentUser[New Agent] -->|1. Register| PendingState[Status: pending]
-    PendingState -->|2. Attempts Login| BlockLogin[Access Denied: Pending Approval]
-    AdminUser[Admin Panel] -->|3. Approves Agent| ActiveState[Status: active]
-    ActiveState -->|4. Agent Logs In| AgentDash[Agent Dashboard]
-    
-    AgentDash -->|Add Student + Korean Address| StudentsDB[(students table)]
-    AgentDash -->|Mandatory Upload Checklist| DocsDB[(student_documents table)]
-    AgentDash -->|Request Removal| RemovalFlow[Removal Request]
-    
-    StudentsDB --> AuditLogs[(activity_logs table)]
-    DocsDB --> AuditLogs
-    RemovalFlow --> AuditLogs
-    
-    AuditLogs --> MailService[Laravel Mailer]
-    MailService -->|SiteSetting Email| ConfiguredAdminEmail[application_recipient_email]
-    
-    RemovalFlow -->|Approve/Reject| AdminReview[Admin Removal Approval]
+    subgraph Roles & Auth
+        AgentUser[Agent User] -->|Register & Login| AgentGuard[Agent Guard /agent]
+        UniUser[University User] -->|Admin Created Login| UniGuard[University Guard /university]
+        AdminUser[Admin User] -->|2FA Login| AdminGuard[Admin Guard /admin]
+    end
+
+    subgraph Data Management
+        AgentGuard -->|Add Student + Korean Address| StudentsDB[(students table)]
+        AgentGuard -->|Mandatory Upload Checklist| DocsDB[(student_documents table)]
+        AdminGuard -->|Assign University & Status Completed| StudentsDB
+        AdminGuard -->|Add Korean Level & Interview Mode| StudentsDB
+        AdminGuard -->|Bulk Excel Import| StudentsDB
+    end
+
+    subgraph University Operations
+        UniGuard -->|View Assigned & Completed Students| StudentsDB
+        UniGuard -->|Compose Notice + 5-Lang Translate| TranslateAPI[Google Translate Engine]
+        TranslateAPI --> Dispatcher[Batch Email Dispatcher]
+        Dispatcher -->|Send with Branded Footer| StudentMail[Student Email Inbox]
+    end
+
+    subgraph Admin Alerts & Audit
+        AdminGuard -->|Send University Notice| UniNotifDB[(university_notifications table)]
+        UniNotifDB --> UniGuard
+        StudentsDB --> AuditLogs[(activity_logs table)]
+        DocsDB --> AuditLogs
+        AuditLogs --> MailService[Laravel Mailer]
+        MailService -->|SiteSetting Email| ConfiguredAdminEmail[application_recipient_email]
+    end
 ```
 
 ---
@@ -104,57 +166,49 @@ CREATE TABLE agents (
 );
 ```
 
-#### Migration 2: `create_students_table`
+#### Migration 2: `create_universities_table`
 ```sql
-CREATE TABLE students (
+CREATE TABLE universities (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    agent_id BIGINT NOT NULL FOREIGN KEY REFERENCES agents(id) ON DELETE CASCADE,
-    user_id BIGINT NULL FOREIGN KEY REFERENCES users(id) ON DELETE SET NULL,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    university_code VARCHAR(100) UNIQUE NOT NULL,
+    unique_code VARCHAR(100) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
     phone VARCHAR(50) NULL,
-    passport_number VARCHAR(100) NULL,
-    date_of_birth DATE NULL,
-    gender VARCHAR(20) NULL,
-    nationality VARCHAR(100) NULL,
-    
-    -- Korean Address Section
-    korean_address TEXT NULL,
-    korean_city VARCHAR(100) NULL,
-    korean_postal_code VARCHAR(30) NULL,
-    korean_contact_number VARCHAR(50) NULL,
-    
-    -- University & Application Status
-    university_name VARCHAR(255) NULL, -- Assigned & Managed ONLY by Admin
-    status ENUM('submitted', 'under_review', 'university_assigned', 'offer_letter', 'visa', 'completed') DEFAULT 'submitted',
+    password VARCHAR(255) NOT NULL,
+    country VARCHAR(100) DEFAULT 'South Korea',
+    address TEXT NULL,
+    status ENUM('active', 'inactive') DEFAULT 'active',
+    remember_token VARCHAR(100) NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL
 );
 ```
 
-#### Migration 3: `create_student_documents_table`
+#### Migration 3: `update_students_table`
 ```sql
-CREATE TABLE student_documents (
+-- Existing students table extended with University FK and Admin Edit fields:
+ALTER TABLE students 
+ADD COLUMN university_id BIGINT NULL AFTER agent_id,
+ADD COLUMN korean_language_level VARCHAR(100) NULL AFTER korean_contact_number,
+ADD COLUMN interview_mode VARCHAR(100) NULL AFTER korean_language_level,
+ADD COLUMN interview_notes TEXT NULL AFTER interview_mode,
+ADD CONSTRAINT fk_students_university FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE SET NULL;
+```
+
+#### Migration 4: `create_university_notifications_table`
+```sql
+CREATE TABLE university_notifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    student_id BIGINT NOT NULL FOREIGN KEY REFERENCES students(id) ON DELETE CASCADE,
-    agent_id BIGINT NOT NULL FOREIGN KEY REFERENCES agents(id) ON DELETE CASCADE,
-    document_type ENUM('passport', 'academic_transcript', 'ielts_pte', 'financial_statement', 'photo', 'offer_letter') NOT NULL,
-    document_name VARCHAR(255) NOT NULL,
-    file_path VARCHAR(500) NOT NULL,
-    file_size BIGINT NULL,
-    mime_type VARCHAR(100) NULL,
-    is_mandatory TINYINT(1) DEFAULT 1,
-    status ENUM('pending', 'uploaded', 'verified', 'rejected', 're_upload_required') DEFAULT 'uploaded',
-    admin_comment TEXT NULL,
-    
-    -- Removal Request Workflow Fields
-    removal_request_status ENUM('none', 'requested', 'approved', 'rejected') DEFAULT 'none',
-    removal_request_reason TEXT NULL,
-    removal_requested_at TIMESTAMP NULL,
-    
+    university_id BIGINT NULL, -- NULL means broadcast to all universities
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    attachment_path VARCHAR(500) NULL,
+    is_read BOOLEAN DEFAULT 0,
+    created_by BIGINT NULL, -- Admin ID
     created_at TIMESTAMP NULL,
-    updated_at TIMESTAMP NULL
+    updated_at TIMESTAMP NULL,
+    CONSTRAINT fk_uninotif_university FOREIGN KEY (university_id) REFERENCES universities(id) ON DELETE CASCADE
 );
 ```
 
@@ -162,148 +216,112 @@ CREATE TABLE student_documents (
 
 ## Detailed Component Blueprint
 
-### Component 1: Auth & Admin Approval System
-- **Guard Configuration**: Register `agent` guard (`session` driver) in `config/auth.php`.
-- **`AgentAuthController`**:
-  - `showRegister()` & `register()`: Validates registration, creates record with `status = 'pending'`, sends email to Admin about new agent registration, redirects to login page with message: *"Registration successful! Your account is pending admin approval."*
-  - `login()`: Authenticates credentials. Checks `$agent->status === 'active'`. If `'pending'`, rejects with: *"Your account is pending admin approval. You will receive an email once approved."* If `'suspended'`, rejects with: *"Your account has been suspended. Please contact support."*
-- **Admin Agent Management**:
-  - Route: `GET /admin/agents` & `POST /admin/agents/{agent}/status`
-  - Admin can toggle status (`active`, `pending`, `suspended`). When changed to `active`, sends `AgentApprovedMail` to the Agent.
+### Component 1: University Portal & Authentication
+- **Guard Configuration**: Register `university` guard (`session` driver) in `config/auth.php` and `University` model implementing `Authenticatable`.
+- **`Admin\AdminUniversityController.php`**:
+  - `index()`: List universities, search by name/code, toggle active status.
+  - `store()`: Validate Name, University Code, Unique Code, Email, Phone, Password. Creates university.
+  - `update()`: Edit details, reset password.
+- **`University\UniversityAuthController.php`**:
+  - `showLogin()`: Branded login screen (`/university/login`).
+  - `login()`: Validates Email / Code & Password. Verifies `status === 'active'`.
+  - `logout()`: Clears university session.
 
 ---
 
-### Component 2: Agent Dashboard & Responsive UI
-
-#### [NEW] Layout: `resources/views/layouts/agent.blade.php`
-- Modern Blade layout matching REIAC Global design system.
-- Collapsible responsive sidebar, glassmorphic header, top navbar with agent profile avatar and dynamic unread notification bell.
-
-#### [NEW] Controller: `AgentDashboardController.php`
-- Fetches stats for logged-in Agent (`auth('agent')->id()`):
-  - `total_students` = `Student::where('agent_id', $agentId)->count()`
-  - `active_applications` = `Student::where('agent_id', $agentId)->whereNotIn('status', ['completed'])->count()`
-  - `under_review` = `Student::where('agent_id', $agentId)->where('status', 'under_review')->count()`
-  - `approved` = `Student::where('agent_id', $agentId)->where('status', 'completed')->count()`
-
----
-
-### Component 3: Student Management & Korean Address Section
-
-#### Controller: `AgentStudentController.php`
-- **List View**: Paginated table with real-time text search (name/email/passport) and status filter.
-- **Create / Edit Student Form**:
-  - Personal Information (Name, Email, Phone, Passport No., DOB, Gender, Nationality).
-  - **Korean Address Section**:
-    - Korean Address (`korean_address`)
-    - City (`korean_city`)
-    - Postal Code (`korean_postal_code`)
-    - Contact Number (`korean_contact_number`)
-  - **University Field**: Rendered as **Read-Only / Disabled** for Agent.
-- **Editable Controls**: Editable by Agent until student application status is `completed` / `finalized`.
-- **Automated Email Dispatch**: Uses `SiteSetting::get('application_recipient_email')` to notify Admin immediately upon Student Creation or Address Update.
+### Component 2: University Student Directory View
+- **`University\UniversityStudentController.php`**:
+  - Query:
+    ```php
+    $students = Student::where('university_id', auth('university')->id())
+        ->where('status', 'completed')
+        ->with(['agent', 'documents'])
+        ->paginate(20);
+    ```
+  - Displays student photo, full name, passport, agent name, completed documents, Korean address, Korean language level, and interview status.
+  - Multi-select checkboxes on each row with "Select All" toggle.
 
 ---
 
-### Component 4: Mandatory Document Upload Checklist Modal
-
-#### Controller & Views: `AgentDocumentController.php` & Modal Component
-- **Checklist Popup Modal (`#mandatoryUploadModal`)**:
-  - Displays mandatory documents list:
-    1. Passport (`passport`)
-    2. Academic Transcript (`academic_transcript`)
-    3. IELTS / PTE Result (`ielts_pte`)
-    4. Financial Statement (`financial_statement`)
-    5. Passport Size Photo (`photo`)
-    6. Offer Letter (`offer_letter`) - optional/conditional
-  - Shows Upload button, File Name (if uploaded), Upload Date, and Status Badge (`Uploaded`, `Verified`, `Rejected`).
-  - **Checklist Progress Bar**: Visual calculation e.g., `4 / 5 Mandatory Uploaded (80%)`.
-  - Application submission disabled until mandatory count is 100%.
-- **AJAX File Upload**: Supports asynchronous upload with progress indicator, validating PDF/JPG/PNG up to 10MB.
-
----
-
-### Component 5: Document Removal Request Workflow
-
-#### Workflow Logic:
-1. Document Table displays **"Request Removal"** button (NO direct delete button for Agent).
-2. Click opens **Removal Reason Modal (`#removalReasonModal`)**.
-3. Agent enters reason and submits.
-4. Database updates document: `removal_request_status = 'requested'`, `removal_request_reason = '...'`, `removal_requested_at = now()`.
-5. Logs activity in `activity_logs` table.
-6. Dispatches automated email to Admin email (`SiteSetting::get('application_recipient_email')`).
-7. **Admin Review Panel (`AdminDocumentRemovalController`)**:
-   - Admin views requested removal list.
-   - Admin selects **Approve** or **Reject**.
-   - If Approved: File deleted from storage & database, status updated, Agent receives `RemovalRequestApprovedMail`.
-   - If Rejected: Status updated to `rejected`, Admin comment attached, Agent notified.
+### Component 3: Interactive Multi-Lingual Dispatcher & Google Translate Service
+- **Layout & Form**:
+  - Reusable card matching REIAC UI design:
+    - Title Input (Default: `"Official Notice & Documents"`).
+    - CKEditor Rich-Text textarea.
+    - **Language Selector Bar**: Tabs/Dropdown for 🇬🇧 English, 🇳🇵 Nepali, 🇰🇷 Korean, 🇧🇩 Bengali, 🇱🇰 Sinhala.
+    - **Google Translate Action**: AJAX endpoint `/university/translate` calling Google Translation API / Sticho client to instantly translate editor content into the selected student language.
+    - File upload attachment input.
+    - Target recipient selector (Selected Student IDs or All Assigned).
+    - Submit button: `Send / Update Student Notification`.
+- **Mail Class**: `UniversityStudentNotificationMail.php`
+  - Accepts subject title, custom body, optional attachment, and University model.
+  - Renders email template with header and footer:
+    *"This official notification was dispatched via REIAC Global on behalf of [University Name]."*
 
 ---
 
-### Component 6: Admin Automated Email Notifications & Audit Log
+### Component 4: Admin Student Edit Page Extensions
+- **View**: `resources/views/pages/admin/students/edit.blade.php`
+- **Fields Added**:
+  1. `Korean Language Level`: Dropdown/text input (Options: TOPIK I Level 1, TOPIK I Level 2, TOPIK II Level 3-6, Beginner / In-progress, None).
+  2. `Interview / Meeting Mode`: Dropdown (Options: Online Google Meet, Zoom, Offline / In-person, Not Required, Other) + custom note input.
+- **Controller**: `Admin\StudentController@update` updates these attributes in the database.
 
-#### Automated Email Trigger Service (`AgentNotificationService`):
-Every Agent activity triggers `Mail::to(SiteSetting::get('application_recipient_email'))`:
-1. `AgentRegisteredMail` (New agent registered - needs approval)
-2. `StudentCreatedMail` (Agent created a new student)
-3. `StudentUpdatedMail` (Agent updated student info)
-4. `DocumentUploadedMail` (Agent uploaded a document)
-5. `AddressUpdatedMail` (Agent updated Korean Address)
-6. `RemovalRequestMail` (Agent requested document removal)
-7. `RemovalRequestStatusMail` (Admin approved/rejected removal - sent to Agent)
-8. `AgentProfileUpdatedMail` (Agent updated agency profile)
+---
 
-#### Audit Logging:
-- Reuses/enhances `ActivityLog` model & `LogsActivity` trait to capture:
-  - `admin_name` / `user_name` = Agent / Admin Name
-  - `action` = `create`, `update`, `upload`, `removal_request`, `profile_update`
-  - `module` = `agent_students`, `agent_documents`, `agent_auth`
-  - `description` = Human readable audit log message
-  - `ip_address` = `request()->ip()`
+### Component 5: Bulk Student Import Tool
+- **Route**: `GET /admin/students/import` & `POST /admin/students/import`
+- **Controller**: `Admin\StudentImportController.php`
+- **Functionality**:
+  - Download Sample Template: `GET /admin/students/import-sample` (Generates pre-formatted `.xlsx` / `.csv` with required columns).
+  - Validation: Validates first name, last name, email, phone, passport, agent email/ID, and addresses.
+  - Fast batch insert using Eloquent transactions with detailed error reporting on failed rows.
 
 ---
 
 ## 🔒 Permissions Matrix (Enforced in Middleware & Controllers)
 
-| Feature | Agent | Admin | Implementation Control |
-| :--- | :---: | :---: | :--- |
-| **Agent Registration** | Self | Approves/Rejects | `status = pending` until Admin approves |
-| **Agent Login** | Allowed only if `active` | N/A | Auth check `status === active` |
-| **Add Student** | ✅ | ✅ | `AgentStudentController` & `AdminStudentController` |
-| **Edit Student** | ✅ | ✅ | Editable until application finalized |
-| **Upload Documents** | ✅ | ✅ | Agent uploads; mandatory checklist validated |
-| **Edit Uploaded Docs** | ❌ | ✅ | Blocked for Agent in Controller & Blade |
-| **Delete Documents** | ❌ (Request Only) | ✅ Direct Delete | Replaced with "Request Removal" workflow |
-| **Assign / Edit University** | View Only | ✅ Full Control | Read-Only field for Agent; Admin dropdown |
-| **Update Korean Address** | ✅ | ✅ | Input form in Agent profile / student detail |
-| **Receive Activity Alerts**| ❌ | ✅ (`SiteSetting` email) | Mail sent to `application_recipient_email` |
-| **View Audit Logs** | Limited (Own activity) | Full System Access | Admin sees all logs; Agent sees own feed |
+| Feature | Agent | University | Admin | Implementation Control |
+| :--- | :---: | :---: | :---: | :--- |
+| **Portal Login** | `/agent/login` | `/university/login` | `/admin/login` (2FA) | Separate session guards |
+| **View Students** | Own agency students | Only assigned + completed students | All system students | Controller query scoping |
+| **Assign University** | ❌ Read-only | ❌ No access | ✅ Full control | Admin assigns `university_id` |
+| **Edit Korean Level / Interview** | ❌ | ❌ | ✅ Full control | Added to Admin Student Edit |
+| **Upload Documents** | ✅ (Mandatory modal) | ❌ Read-only | ✅ (Full + Offer Letter) | Role-restricted endpoints |
+| **Request Doc Removal** | ✅ (Workflow) | ❌ | ✅ (Approve / Reject) | `AdminDocumentRemovalController` |
+| **Notify Students (Email)** | ❌ | ✅ (Assigned students) | ✅ (All students) | Multi-lingual dispatcher |
+| **5-Language Translation** | ❌ | ✅ Integrated | ✅ Integrated | Translation API bridge |
+| **Broadcast University Alerts** | ❌ | ❌ (Receives only) | ✅ Full control | Admin University Alerts |
+| **Bulk Student Excel Import** | ❌ | ❌ | ✅ Full control | Admin Import Controller |
 
 ---
 
 ## 🧪 Verification & Testing Plan
 
-### 1. Agent Registration & Admin Approval Test
-- Register new agent at `/agent/register`.
-- Try logging in at `/agent/login` $\rightarrow$ verify message: *"Your account is pending admin approval."*
-- Log into Admin Panel `/admin/agents`, click **Approve Agent**.
-- Log in again at `/agent/login` $\rightarrow$ verify successful login & dashboard redirect.
+### 1. University Account & Authentication Test
+- In Admin panel, create new University with Code `KU-001`, Email `korea.uni@test.com`, Password `password123`.
+- Visit `/university/login`, verify login fails with wrong password and succeeds with correct credentials.
+- Verify dashboard opens with correct university branding and empty states.
 
-### 2. Student Creation & Korean Address Test
-- As Agent, create new Student with Korean Address, City, Postal Code, Phone.
-- Verify University column shows `Not Assigned` (Read-only).
-- Check mail trap/log to verify email sent to `application_recipient_email`.
+### 2. Assigned & Completed Students Visibility Test
+- Create Student A (assigned to `KU-001`, status `completed`).
+- Create Student B (assigned to `KU-001`, status `under_review`).
+- Create Student C (assigned to different university, status `completed`).
+- Log in as `KU-001` $\rightarrow$ verify **only Student A** appears in the directory.
 
-### 3. Mandatory Document Checklist Test
-- Click "Upload Documents" for student.
-- Test modal checklist popup. Upload Passport, Transcript, IELTS, Financial Statement, Photo.
-- Verify progress updates to 100% and mandatory badges turn green.
+### 3. Multi-Lingual Translation & Email Dispatch Test
+- Select Student A via checkbox.
+- Set title `"Orientation Schedule"`.
+- Type message in English and click Translate to Korean $\rightarrow$ verify translated text preview.
+- Attach a PDF file and click `Send / Update Student Notification`.
+- Verify student receives email with attachment and footer: *"Sent via REIAC Global on behalf of [University Name]"*.
 
-### 4. Removal Request Workflow Test
-- Click "Request Removal" on a document, type reason "Wrong document uploaded".
-- Verify status becomes `Removal Requested`.
-- Check Admin email notification.
-- In Admin panel, click **Approve Removal** $\rightarrow$ verify document deleted & Agent alerted.
+### 4. Admin Edit Fields Test
+- Open `/admin/students/{id}/edit`.
+- Update `Korean Language Level` to `TOPIK Level 3` and `Interview Mode` to `Online Google Meet`.
+- Save and verify persistence in database and display in student detail view.
 
-### 5. Automated Email & Audit Log Audit
-- Check `activity_logs` table to ensure every Agent action is logged with IP & timestamp.
+### 5. Bulk Student Excel Import Test
+- Download sample Excel template from `/admin/students/import`.
+- Fill 5 mock student rows and upload.
+- Verify 5 student records are created, linked to respective agents, and visible in Admin directory.

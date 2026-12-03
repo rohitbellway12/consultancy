@@ -11,6 +11,7 @@ class Student extends Model
 
     protected $fillable = [
         'agent_id',
+        'university_id',
         'user_id',
         'first_name',
         'last_name',
@@ -24,9 +25,20 @@ class Student extends Model
         'korean_city',
         'korean_postal_code',
         'korean_contact_number',
+        'english_language_level',
+        'korean_language_level',
+        'degree_program',
+        'after_graduation_status',
         'university_name',
         'status',
+        'university_admission_status',
+        'university_internal_notes',
     ];
+
+    public function university()
+    {
+        return $this->belongsTo(University::class);
+    }
 
     protected $casts = [
         'date_of_birth' => 'date',

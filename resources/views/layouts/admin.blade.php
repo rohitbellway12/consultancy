@@ -273,16 +273,22 @@
                     <span>Dashboard</span>
                 </a>
 
+                <a href="{{ route('admin.students.index') }}"
+                    class="sidebar-link {{ (request()->routeIs('admin.students.*') && request('scope') !== 'agent') ? 'active' : '' }} flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-user-graduate"></i>
+                        <span>Registered Students</span>
+                    </div>
+                    @php $allStudentsCount = \App\Models\Student::count(); @endphp
+                    @if($allStudentsCount > 0)
+                    <span class="bg-white/10 text-slate-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-white/10">{{ $allStudentsCount }}</span>
+                    @endif
+                </a>
+
                 <a href="{{ route('admin.applications.index') }}"
                     class="sidebar-link {{ request()->routeIs('admin.applications.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-file-invoice"></i>
                     <span>Student Applications</span>
-                </a>
-
-                <a href="{{ route('admin.students.index') }}"
-                    class="sidebar-link {{ request()->routeIs('admin.students.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-user-graduate"></i>
-                    <span>Registered Students</span>
                 </a>
 
                 <div class="my-4 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
@@ -304,15 +310,43 @@
                     @endif
                 </a>
 
-                <a href="{{ route('admin.students.index') }}"
-                    class="sidebar-link {{ request()->routeIs('admin.students.*') ? 'active' : '' }} flex items-center justify-between">
+                <a href="{{ route('admin.universities.index') }}"
+                    class="sidebar-link {{ request()->routeIs('admin.universities.index') ? 'active' : '' }} flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-user-graduate"></i>
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        <span>Universities</span>
+                    </div>
+                    @php $uniCount = \App\Models\University::count(); @endphp
+                    @if($uniCount > 0)
+                    <span class="bg-blue-500/20 text-blue-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-blue-400/20">{{ $uniCount }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('admin.universities.export-logs') }}"
+                    class="sidebar-link {{ request()->routeIs('admin.universities.export-logs') ? 'active' : '' }} flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-file-shield"></i>
+                        <span>Export Reasons</span>
+                    </div>
+                    @php
+                        $uniExportLogsCount = \Illuminate\Support\Facades\Schema::hasTable('university_export_logs')
+                            ? \App\Models\UniversityExportLog::count()
+                            : 0;
+                    @endphp
+                    @if($uniExportLogsCount > 0)
+                    <span class="bg-amber-400 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">{{ $uniExportLogsCount }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('admin.students.index', ['scope' => 'agent']) }}"
+                    class="sidebar-link {{ (request()->routeIs('admin.students.*') && request('scope') === 'agent') ? 'active' : '' }} flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-users-line"></i>
                         <span>Agent Students</span>
                     </div>
-                    @php $totalStudentCount = \App\Models\Student::count(); @endphp
-                    @if($totalStudentCount > 0)
-                    <span class="bg-primary/40 text-white text-[10px] font-black px-2 py-0.5 rounded-full border border-white/20">{{ $totalStudentCount }}</span>
+                    @php $agentStudentCount = \App\Models\Student::whereNotNull('agent_id')->count(); @endphp
+                    @if($agentStudentCount > 0)
+                    <span class="bg-primary/40 text-white text-[10px] font-black px-2 py-0.5 rounded-full border border-white/20">{{ $agentStudentCount }}</span>
                     @endif
                 </a>
 

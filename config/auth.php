@@ -46,6 +46,10 @@ return [
             'driver' => 'session',
             'provider' => 'agents',
         ],
+        'university' => [
+            'driver' => 'session',
+            'provider' => 'universities',
+        ],
     ],
 
     /*
@@ -73,6 +77,10 @@ return [
         'agents' => [
             'driver' => 'eloquent',
             'model' => App\Models\Agent::class,
+        ],
+        'universities' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\University::class,
         ],
     ],
 

@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.auth' => \App\Http\Middleware\AdminAuth::class,
             'agent.auth' => \App\Http\Middleware\AgentAuth::class,
+            'university.auth' => \App\Http\Middleware\UniversityAuth::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

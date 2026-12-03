@@ -296,15 +296,13 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1 transition-al
                     <i class="fa-solid fa-bullhorn text-sm"></i>
                     Notices
                     @php
-                    $noticeCount = \App\Models\Notice::where('status', 'published')
-                    ->whereDate('published_at', '<=', today())
-                        ->count();
-                        @endphp
-                        @if($noticeCount > 0)
+                        $noticeCount = \App\Models\Notice::published()->count();
+                    @endphp
+                    @if($noticeCount > 0)
                         <span class="absolute -top-2 -right-5 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
                             {{ $noticeCount }}
                         </span>
-                        @endif
+                    @endif
                 </a>
                 <a href="{{ route('visa.calculator') }}" class="{{ request()->routeIs('visa.calculator') ? $activeClass : $normalClass }}">
                     F-2-7 Points Calculator
@@ -410,15 +408,13 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1 transition-al
                 <i class="fa-solid fa-bullhorn"></i>
                 Notices
                 @php
-                $noticeCount = \App\Models\Notice::where('status', 'published')
-                ->whereDate('published_at', '<=', today())
-                    ->count();
-                    @endphp
-                    @if($noticeCount > 0)
-                    <span class="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                        {{ $noticeCount }}
-                    </span>
-                    @endif
+                    $noticeCount = \App\Models\Notice::published()->count();
+                @endphp
+                @if($noticeCount > 0)
+                <span class="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    {{ $noticeCount }}
+                </span>
+                @endif
             </a>
 
             <a href="{{ route('visa.calculator') }}"

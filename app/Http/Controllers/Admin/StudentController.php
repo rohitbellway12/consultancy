@@ -8,11 +8,21 @@ use App\Models\StudentDocument;
 use App\Models\Agent;
 use App\Models\AgentNotification;
 use App\Mail\AgentStudentUpdateMail;
+use App\Models\University;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class StudentController extends Controller
 {
@@ -63,14 +73,16 @@ class StudentController extends Controller
     public function edit(Student $student)
     {
         $agents = Agent::where('status', 'active')->orderBy('name')->get();
+        $universities = \App\Models\University::where('status', 'active')->orderBy('name')->get();
 
-        return view('pages.admin.students.edit', compact('student', 'agents'));
+        return view('pages.admin.students.edit', compact('student', 'agents', 'universities'));
     }
 
     public function update(Request $request, Student $student)
     {
         $data = $request->validate([
             'agent_id'              => ['required', 'exists:agents,id'],
+            'university_id'         => ['nullable', 'exists:universities,id'],
             'first_name'            => ['required', 'string', 'max:100'],
             'last_name'             => ['required', 'string', 'max:100'],
             'email'                 => ['required', 'email', 'max:255'],
@@ -82,8 +94,43 @@ class StudentController extends Controller
             'korean_address'        => ['nullable', 'string'],
             'korean_city'           => ['nullable', 'string', 'max:100'],
             'korean_postal_code'    => ['nullable', 'string', 'max:30'],
-            'korean_contact_number' => ['nullable', 'string', 'max:50'],
+            'korean_contact_number'  => ['nullable', 'string', 'max:50'],
+            'english_language_level' => ['nullable', 'string', Rule::in(['IELTS', 'CEFR', 'TOEFL'])],
+            'korean_language_level'  => [
+                'nullable',
+                'string',
+                Rule::in([
+                    'TOPIK', 'TOPIK Level 1', 'TOPIK Level 2', 'TOPIK Level 3', 'TOPIK Level 4', 'TOPIK Level 5', 'TOPIK Level 6',
+                    'KIIP', 'KIIP Level 1', 'KIIP Level 2', 'KIIP Level 3', 'KIIP Level 4', 'KIIP Level 5',
+                ]),
+            ],
+            'degree_program'         => ['nullable', 'string', Rule::in(['Bachelor', 'Master', 'PhD', 'Language Course'])],
         ]);
+
+        if (!empty($data['university_id'])) {
+            $uni = University::find($data['university_id']);
+            if ($uni) {
+                $data['university_name'] = $uni->name;
+            }
+        }
+
+        if (!Schema::hasColumn('students', 'degree_program')) {
+            if (!empty($data['degree_program'])) {
+                return back()
+                    ->withErrors(['degree_program' => 'Database migration pending: please run "php artisan migrate" to save Degree Program.'])
+                    ->withInput();
+            }
+            unset($data['degree_program']);
+        }
+
+        if (!Schema::hasColumn('students', 'english_language_level')) {
+            if (!empty($data['english_language_level'])) {
+                return back()
+                    ->withErrors(['english_language_level' => 'Database migration pending: please run "php artisan migrate" to save English Language Proficiency.'])
+                    ->withInput();
+            }
+            unset($data['english_language_level']);
+        }
 
         $student->update($data);
         $this->log('update', 'students', "Admin updated student {$student->full_name}");
@@ -98,6 +145,13 @@ class StudentController extends Controller
     public function index(Request $request)
     {
         $query = Student::with(['agent', 'documents']);
+
+        // Scope filter: agent only or direct/all
+        if ($request->get('scope') === 'agent') {
+            $query->whereNotNull('agent_id');
+        } elseif ($request->get('scope') === 'direct') {
+            $query->whereNull('agent_id');
+        }
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -120,9 +174,414 @@ class StudentController extends Controller
 
         $students = $query->latest()->paginate(15)->withQueryString();
 
-        $this->log('view', 'students', 'Viewed Agent Students list');
+        $pageTitle = $request->get('scope') === 'agent' ? 'Agent Students Directory' : 'Registered Students Directory';
+        $pageSubtitle = $request->get('scope') === 'agent' ? 'Manage students registered through agency partners' : 'Master directory of all registered students';
+        $agents = Agent::where('status', 'active')->orderBy('name')->get();
+        $universities = University::where('status', 'active')->orderBy('name')->get();
 
-        return view('pages.admin.students.index', compact('students'));
+        $this->log('view', 'students', 'Viewed students list: ' . ($request->get('scope') ?? 'all'));
+
+        return view('pages.admin.students.index', compact('students', 'pageTitle', 'pageSubtitle', 'agents', 'universities'));
+    }
+
+    /* ─────────────────────────────────────────────────────────────
+     | BULK IMPORT SAMPLE TEMPLATE (.xlsx) — ADMIN ONLY
+     |───────────────────────────────────────────────────────────── */
+    public function downloadImportTemplate()
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Students Import');
+
+        $headers = [
+            'first_name',
+            'last_name',
+            'email',
+            'phone',
+            'passport_number',
+            'date_of_birth',
+            'gender',
+            'nationality',
+            'degree_program',
+            'english_language_level',
+            'korean_language_level',
+            'after_graduation_status',
+            'korean_address',
+            'korean_city',
+            'korean_postal_code',
+            'korean_contact_number',
+        ];
+
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->getStyle('A1:P1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 10, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '0C1B33']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT, 'vertical' => Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sampleRows = [
+            [
+                'Rakesh',
+                'Kumar',
+                'rakesh.sample@example.com',
+                '+91-9876543210',
+                'M1234567',
+                '2002-08-15',
+                'male',
+                'India',
+                'Bachelor',
+                'IELTS',
+                'TOPIK Level 4',
+                'Working',
+                '145 Anam-ro, Seongbuk-gu',
+                'Seoul',
+                '02841',
+                '010-1234-5678',
+            ],
+            [
+                'Sita',
+                'Sharma',
+                'sita.sample@example.com',
+                '+977-9801234567',
+                'NP998877',
+                '2003-04-20',
+                'female',
+                'Nepal',
+                'Language Course',
+                '',
+                'KIIP Level 3',
+                '',
+                '22 Sinchon-ro, Seodaemun-gu',
+                'Seoul',
+                '03722',
+                '010-9876-5432',
+            ],
+        ];
+
+        $sheet->fromArray($sampleRows, null, 'A2');
+        $sheet->getStyle('A2:P3')->applyFromArray([
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F8FAFC']],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'E2E8F0']]],
+        ]);
+
+        foreach (range('A', 'P') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Second Sheet: Instructions & Allowed Values
+        $guide = $spreadsheet->createSheet();
+        $guide->setTitle('Instructions');
+        $guideRows = [
+            ['Column Name', 'Required?', 'Allowed Values / Format & Notes'],
+            ['first_name, last_name, email', 'Required', 'Existing student is matched by email (or passport_number) and UPDATED; new email ADDS a new student.'],
+            ['Agent, University & Status', 'Selected in Modal', 'Do NOT put in Excel — select Agent, University, and Status directly in the Bulk Import modal before uploading.'],
+            ['degree_program', 'Optional', 'Bachelor | Master | PhD | Language Course'],
+            ['english_language_level', 'Optional', 'IELTS | CEFR | TOEFL (Student can have both English and Korean, or single language).'],
+            ['korean_language_level', 'Optional', 'TOPIK Level 1 to TOPIK Level 6 | KIIP Level 1 to KIIP Level 5'],
+            ['after_graduation_status', 'Optional', 'Return Country | Working | Job Searching'],
+            ['date_of_birth', 'Optional', 'YYYY-MM-DD (e.g. 2002-08-15)'],
+            ['gender', 'Optional', 'male | female | other'],
+        ];
+        $guide->fromArray($guideRows, null, 'A1');
+        $guide->getStyle('A1:C1')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1B365D']],
+        ]);
+        foreach (['A', 'B', 'C'] as $col) {
+            $guide->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+        $writer = new Xlsx($spreadsheet);
+        $fileName = 'student_bulk_import_sample.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            if (ob_get_level()) {
+                ob_end_clean();
+            }
+            $writer->save('php://output');
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0, no-cache, must-revalidate, proxy-revalidate',
+            'Pragma' => 'public',
+            'Expires' => '0',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+
+    /* ─────────────────────────────────────────────────────────────
+     | BULK IMPORT EXCEL / CSV (UPSERT: UPDATE EXISTING / ADD NEW)
+     |───────────────────────────────────────────────────────────── */
+    public function importExcel(Request $request)
+    {
+        $request->validate([
+            'import_file'           => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:10240'],
+            'default_agent_id'      => ['nullable', 'exists:agents,id'],
+            'default_university_id' => ['nullable', 'exists:universities,id'],
+            'default_status'        => ['nullable', Rule::in(array_keys($this->statusLabels))],
+        ]);
+
+        try {
+            $spreadsheet = IOFactory::load($request->file('import_file')->getRealPath());
+            $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Unable to read spreadsheet file: ' . $e->getMessage());
+        }
+
+        if (count($rows) < 2) {
+            return back()->with('error', 'The uploaded file has no data rows.');
+        }
+
+        $rawHeaders = array_shift($rows);
+        $headerMap = [];
+        foreach ($rawHeaders as $idx => $header) {
+            $normalized = strtolower(trim(preg_replace('/[\s\-]+/', '_', (string) $header)));
+            if ($normalized !== '') {
+                $headerMap[$normalized] = $idx;
+            }
+        }
+
+        foreach (['first_name', 'last_name', 'email'] as $reqHeader) {
+            if (!array_key_exists($reqHeader, $headerMap)) {
+                return back()->with('error', "Missing required column '{$reqHeader}' in spreadsheet header. Please download and use the Sample Excel template.");
+            }
+        }
+
+        $hasEnglishCol = Schema::hasColumn('students', 'english_language_level');
+        $hasDegreeCol = Schema::hasColumn('students', 'degree_program');
+        $hasAfterGradCol = Schema::hasColumn('students', 'after_graduation_status');
+
+        $agentsByEmail = Agent::all()->keyBy(fn ($a) => strtolower(trim($a->email)));
+        $agentsById = Agent::all()->keyBy('id');
+        $universitiesByCode = University::all()->keyBy(fn ($u) => strtolower(trim((string) $u->university_code)));
+        $universitiesByName = University::all()->keyBy(fn ($u) => strtolower(trim((string) $u->name)));
+
+        $defaultAgentId = $request->input('default_agent_id');
+        $defaultUni = $request->filled('default_university_id') ? University::find($request->input('default_university_id')) : null;
+        $selectedStatus = $request->filled('default_status') ? $request->input('default_status') : null;
+
+        $createdCount = 0;
+        $updatedCount = 0;
+        $skippedCount = 0;
+        $rowErrors = [];
+
+        foreach ($rows as $rowIndex => $row) {
+            $excelRowNum = $rowIndex + 2;
+            $nonEmpty = array_filter($row, fn ($v) => trim((string) $v) !== '');
+            if (empty($nonEmpty)) {
+                continue;
+            }
+
+            $cell = function (string $key) use ($row, $headerMap): string {
+                if (!isset($headerMap[$key])) {
+                    return '';
+                }
+                return trim((string) ($row[$headerMap[$key]] ?? ''));
+            };
+
+            $firstName = $cell('first_name');
+            $lastName = $cell('last_name');
+            $email = strtolower($cell('email'));
+            $passport = $cell('passport_number');
+
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $skippedCount++;
+                $rowErrors[] = "Row {$excelRowNum}: Valid email is required.";
+                continue;
+            }
+
+            // Match existing student by email, or valid non-placeholder passport number
+            $existing = Student::whereRaw('LOWER(email) = ?', [$email])->first();
+            if (!$existing && $passport !== '' && !in_array(strtoupper($passport), ['N/A', 'NA', '-'], true)) {
+                $existing = Student::where('passport_number', $passport)->first();
+            }
+
+            // Resolve Agent (modal selection takes priority; legacy sheet columns remain fallback)
+            $agentEmailVal = strtolower($cell('agent_email'));
+            $agentIdVal = $cell('agent_id');
+            $resolvedAgentId = null;
+            if ($defaultAgentId) {
+                $resolvedAgentId = (int) $defaultAgentId;
+            } elseif ($agentEmailVal !== '' && isset($agentsByEmail[$agentEmailVal])) {
+                $resolvedAgentId = $agentsByEmail[$agentEmailVal]->id;
+            } elseif ($agentIdVal !== '' && isset($agentsById[(int) $agentIdVal])) {
+                $resolvedAgentId = (int) $agentIdVal;
+            }
+
+            if (!$existing) {
+                if ($firstName === '' || $lastName === '') {
+                    $skippedCount++;
+                    $rowErrors[] = "Row {$excelRowNum}: First name and last name are required for new students.";
+                    continue;
+                }
+                if (!$resolvedAgentId) {
+                    $skippedCount++;
+                    $rowErrors[] = "Row {$excelRowNum}: Please select an Agent in the Import modal before adding new student ({$email}).";
+                    continue;
+                }
+            }
+
+            // Resolve University (modal selection takes priority; legacy sheet columns remain fallback)
+            $uniCodeVal = strtolower($cell('university_code'));
+            $uniNameVal = strtolower($cell('university_name'));
+            $resolvedUni = null;
+            if ($defaultUni) {
+                $resolvedUni = $defaultUni;
+            } elseif ($uniCodeVal !== '' && isset($universitiesByCode[$uniCodeVal])) {
+                $resolvedUni = $universitiesByCode[$uniCodeVal];
+            } elseif ($uniNameVal !== '' && isset($universitiesByName[$uniNameVal])) {
+                $resolvedUni = $universitiesByName[$uniNameVal];
+            }
+
+            // Parse optional fields
+            $dobRaw = isset($headerMap['date_of_birth']) ? ($row[$headerMap['date_of_birth']] ?? null) : null;
+            $dob = $this->parseImportDate($dobRaw);
+            $gender = $this->normalizeGender($cell('gender'));
+            $degreeProgram = $this->normalizeDegreeProgram($cell('degree_program'));
+            $afterGrad = $this->normalizeAfterGraduation($cell('after_graduation_status'));
+            $statusVal = $selectedStatus ?: $this->normalizeStatus($cell('status'));
+
+            [$englishLang, $koreanLang] = $this->normalizeLanguagePair(
+                $cell('english_language_level'),
+                $cell('korean_language_level')
+            );
+
+            $payload = [];
+            if ($firstName !== '') $payload['first_name'] = $firstName;
+            if ($lastName !== '') $payload['last_name'] = $lastName;
+            $payload['email'] = $email;
+            if ($resolvedAgentId) $payload['agent_id'] = $resolvedAgentId;
+            if ($resolvedUni) {
+                $payload['university_id'] = $resolvedUni->id;
+                $payload['university_name'] = $resolvedUni->name;
+            }
+
+            foreach ([
+                'phone'                 => $cell('phone'),
+                'passport_number'       => $passport,
+                'nationality'           => $cell('nationality'),
+                'korean_address'        => $cell('korean_address'),
+                'korean_city'           => $cell('korean_city'),
+                'korean_postal_code'    => $cell('korean_postal_code'),
+                'korean_contact_number' => $cell('korean_contact_number'),
+            ] as $fieldKey => $fieldVal) {
+                if ($fieldVal !== '') {
+                    $payload[$fieldKey] = $fieldVal;
+                }
+            }
+
+            if ($dob !== null) $payload['date_of_birth'] = $dob;
+            if ($gender !== null) $payload['gender'] = $gender;
+            if ($statusVal !== null) $payload['status'] = $statusVal;
+            if ($hasDegreeCol && $degreeProgram !== null) $payload['degree_program'] = $degreeProgram;
+            if ($hasAfterGradCol && $afterGrad !== null) $payload['after_graduation_status'] = $afterGrad;
+            if ($hasEnglishCol && $englishLang !== null) $payload['english_language_level'] = $englishLang;
+            if ($koreanLang !== null) $payload['korean_language_level'] = $koreanLang;
+
+            try {
+                if ($existing) {
+                    $existing->update($payload);
+                    $updatedCount++;
+                } else {
+                    if (!isset($payload['status'])) {
+                        $payload['status'] = $selectedStatus ?? 'submitted';
+                    }
+                    Student::create($payload);
+                    $createdCount++;
+                }
+            } catch (\Throwable $e) {
+                $skippedCount++;
+                $rowErrors[] = "Row {$excelRowNum}: Failed to save ({$e->getMessage()}).";
+            }
+        }
+
+        $this->log('import', 'students', "Admin bulk imported students: {$createdCount} created, {$updatedCount} updated, {$skippedCount} skipped");
+
+        $summaryMsg = "Bulk import finished: {$createdCount} added, {$updatedCount} updated" . ($skippedCount > 0 ? ", {$skippedCount} skipped." : '.');
+
+        return back()
+            ->with('import_summary', [
+                'created' => $createdCount,
+                'updated' => $updatedCount,
+                'skipped' => $skippedCount,
+                'errors'  => array_slice($rowErrors, 0, 15),
+            ])
+            ->with($createdCount + $updatedCount > 0 ? 'success' : 'error', $summaryMsg);
+    }
+
+    private function parseImportDate(mixed $raw): ?string
+    {
+        if ($raw === null || trim((string) $raw) === '') {
+            return null;
+        }
+        try {
+            if (is_numeric($raw)) {
+                return ExcelDate::excelToDateTimeObject((float) $raw)->format('Y-m-d');
+            }
+            return \Carbon\Carbon::parse((string) $raw)->format('Y-m-d');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function normalizeGender(string $val): ?string
+    {
+        $v = strtolower(trim($val));
+        return in_array($v, ['male', 'female', 'other'], true) ? $v : null;
+    }
+
+    private function normalizeDegreeProgram(string $val): ?string
+    {
+        $map = [
+            'bachelor'        => 'Bachelor',
+            'bachelors'       => 'Bachelor',
+            'master'          => 'Master',
+            'masters'         => 'Master',
+            'phd'             => 'PhD',
+            'language course' => 'Language Course',
+            'language'        => 'Language Course',
+        ];
+        return $map[strtolower(trim($val))] ?? null;
+    }
+
+    private function normalizeAfterGraduation(string $val): ?string
+    {
+        $map = [
+            'return country' => 'Return Country',
+            'working'        => 'Working',
+            'job searching'  => 'Job Searching',
+        ];
+        return $map[strtolower(trim($val))] ?? null;
+    }
+
+    private function normalizeStatus(string $val): ?string
+    {
+        $v = strtolower(str_replace(' ', '_', trim($val)));
+        return array_key_exists($v, $this->statusLabels) ? $v : null;
+    }
+
+    private function normalizeLanguagePair(string $englishRaw, string $koreanRaw): array
+    {
+        $englishMap = ['ielts' => 'IELTS', 'cefr' => 'CEFR', 'cerf' => 'CEFR', 'toefl' => 'TOEFL'];
+        $englishOut = $englishMap[strtolower(trim($englishRaw))] ?? null;
+
+        $koreanTrim = trim($koreanRaw);
+        $koreanLower = strtolower($koreanTrim);
+        $koreanOut = null;
+
+        if ($koreanLower !== '') {
+            if (isset($englishMap[$koreanLower]) && $englishOut === null) {
+                $englishOut = $englishMap[$koreanLower];
+            } elseif (preg_match('/^topik(?:\s*(?:level)?\s*([1-6]))?$/i', $koreanTrim, $m)) {
+                $koreanOut = !empty($m[1]) ? 'TOPIK Level ' . $m[1] : 'TOPIK';
+            } elseif (preg_match('/^kiip(?:\s*(?:level)?\s*([1-5]))?$/i', $koreanTrim, $m)) {
+                $koreanOut = !empty($m[1]) ? 'KIIP Level ' . $m[1] : 'KIIP';
+            }
+        }
+
+        return [$englishOut, $koreanOut];
     }
 
     /* ─────────────────────────────────────────────────────────────
@@ -229,6 +688,34 @@ class StudentController extends Controller
         return back()
             ->with('active_tab', 'status')
             ->with('success', "Application status updated to: {$newStatusLabel}");
+    }
+
+    /* ─────────────────────────────────────────────────────────────
+     | UPDATE AFTER GRADUATION STATUS
+     |───────────────────────────────────────────────────────────── */
+    public function updateAfterGraduation(Request $request, Student $student)
+    {
+        if (!Schema::hasColumn('students', 'after_graduation_status')) {
+            return back()
+                ->with('active_tab', $request->input('redirect_tab', 'after_graduation'))
+                ->with('error_msg', 'Database migration pending: please run "php artisan migrate" to save After Graduation status.');
+        }
+
+        $validated = $request->validate([
+            'after_graduation_status' => ['nullable', 'string', Rule::in(['Return Country', 'Working', 'Job Searching'])],
+        ]);
+
+        $newGradStatus = $validated['after_graduation_status'] ?? null;
+        $student->update(['after_graduation_status' => $newGradStatus ?: null]);
+
+        $label = $newGradStatus ?: 'Not Set';
+        $this->log('update_after_graduation', 'students', "Updated After Graduation status for {$student->full_name} to {$label}");
+
+        return back()
+            ->with('active_tab', $request->input('redirect_tab', 'after_graduation'))
+            ->with('success', $newGradStatus
+                ? "After Graduation status updated to: {$newGradStatus}"
+                : 'After Graduation status cleared.');
     }
 
     /* ─────────────────────────────────────────────────────────────

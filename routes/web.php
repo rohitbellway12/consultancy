@@ -136,6 +136,36 @@ Route::prefix('agent')->name('agent.')->group(function () {
     });
 });
 
+// ─── University Portal Routes ─────────────────────────────────────
+Route::prefix('university')->name('university.')->group(function () {
+    // Auth (Guest)
+    Route::get('/login', [\App\Http\Controllers\University\UniversityAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [\App\Http\Controllers\University\UniversityAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
+
+    // Protected University Routes
+    Route::middleware('university.auth')->group(function () {
+        Route::post('/logout', [\App\Http\Controllers\University\UniversityAuthController::class, 'logout'])->name('logout');
+        Route::get('/dashboard', [\App\Http\Controllers\University\UniversityDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/students', [\App\Http\Controllers\University\UniversityStudentController::class, 'index'])->name('students.index');
+        Route::post('/students/export-request', [\App\Http\Controllers\University\UniversityStudentController::class, 'exportRequest'])->name('students.export-request');
+        Route::get('/students/export-excel', [\App\Http\Controllers\University\UniversityStudentController::class, 'exportExcel'])->name('students.export-excel');
+        Route::get('/students/export-pdf', [\App\Http\Controllers\University\UniversityStudentController::class, 'exportPdf'])->name('students.export-pdf');
+        Route::post('/students/{student}/pdf-request', [\App\Http\Controllers\University\UniversityStudentController::class, 'exportStudentPdfRequest'])->name('students.pdf-request');
+        Route::get('/students/{student}/pdf', [\App\Http\Controllers\University\UniversityStudentController::class, 'exportStudentPdf'])->name('students.pdf');
+        Route::get('/students/{student}', [\App\Http\Controllers\University\UniversityStudentController::class, 'show'])->name('students.show');
+        Route::post('/students/notify', [\App\Http\Controllers\University\UniversityStudentController::class, 'notifyStudents'])->name('students.notify');
+        Route::post('/students/translate', [\App\Http\Controllers\University\UniversityStudentController::class, 'translateMessage'])->name('students.translate');
+        Route::get('/notifications', [\App\Http\Controllers\University\UniversityNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\University\UniversityNotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+        Route::post('/notifications/{notification}/read', [\App\Http\Controllers\University\UniversityNotificationController::class, 'markAsRead'])->name('notifications.read');
+        Route::get('/notifications/{notification}/download', [\App\Http\Controllers\University\UniversityNotificationController::class, 'downloadAttachment'])->name('notifications.download');
+        Route::get('/profile', [\App\Http\Controllers\University\UniversityProfileController::class, 'show'])->name('profile');
+        Route::put('/profile', [\App\Http\Controllers\University\UniversityProfileController::class, 'update'])->name('profile.update');
+        Route::post('/profile/request-password-reset', [\App\Http\Controllers\University\UniversityProfileController::class, 'requestPasswordReset'])->name('profile.request_password_reset');
+        Route::post('/profile/cancel-password-reset', [\App\Http\Controllers\University\UniversityProfileController::class, 'cancelPasswordReset'])->name('profile.cancel_password_reset');
+    });
+});
+
 // ─── Admin Routes ─────────────────────────────────────────────
 Route::prefix('admin')->name('admin.')->group(function () {
 
@@ -161,6 +191,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/{agent}/status', [AdminAgentController::class, 'updateStatus'])->name('update-status');
         });
 
+        // Universities Management (Admin)
+        Route::prefix('universities')->name('universities.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'index'])->name('index');
+            Route::get('/export-logs', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'exportLogs'])->name('export-logs');
+            Route::post('/export-logs/bulk-delete', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'bulkDestroyExportLogs'])->name('export-logs.bulk-delete');
+            Route::delete('/export-logs/{exportLog}', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'destroyExportLog'])->name('export-logs.destroy');
+            Route::post('/', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'store'])->name('store');
+            Route::post('/broadcast', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'broadcastNotification'])->name('broadcast');
+            Route::post('/notifications/clear-all', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'clearAllNotifications'])->name('notifications.clear-all');
+            Route::delete('/notifications/{notification}', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'destroyNotification'])->name('notifications.destroy');
+            Route::put('/{university}', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'update'])->name('update');
+            Route::post('/{university}/toggle-status', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'toggleStatus'])->name('toggle-status');
+            Route::post('/{university}/notify', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'sendNotification'])->name('notify');
+            Route::delete('/{university}', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'destroy'])->name('destroy');
+        });
+
         // Document Removal Requests (Admin)
         Route::prefix('document-removals')->name('document-removals.')->group(function () {
             Route::get('/', [AdminDocumentRemovalController::class, 'index'])->name('index');
@@ -171,6 +217,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Students Management (Admin)
         Route::prefix('students')->name('students.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\StudentController::class, 'index'])->name('index');
+            Route::get('/import-template', [\App\Http\Controllers\Admin\StudentController::class, 'downloadImportTemplate'])->name('import-template');
+            Route::post('/import', [\App\Http\Controllers\Admin\StudentController::class, 'importExcel'])->name('import');
             Route::get('/create', [\App\Http\Controllers\Admin\StudentController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\StudentController::class, 'store'])->name('store');
             Route::get('/{student}/edit', [\App\Http\Controllers\Admin\StudentController::class, 'edit'])->name('edit');
@@ -178,6 +226,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/{student}', [\App\Http\Controllers\Admin\StudentController::class, 'show'])->name('show');
             Route::put('/{student}/university', [\App\Http\Controllers\Admin\StudentController::class, 'updateUniversity'])->name('update-university');
             Route::put('/{student}/status', [\App\Http\Controllers\Admin\StudentController::class, 'updateStatus'])->name('update-status');
+            Route::put('/{student}/after-graduation', [\App\Http\Controllers\Admin\StudentController::class, 'updateAfterGraduation'])->name('update-after-graduation');
             Route::post('/{student}/documents/upload', [\App\Http\Controllers\Admin\StudentController::class, 'uploadDocument'])->name('documents.upload');
             Route::post('/{student}/offer-letter', [\App\Http\Controllers\Admin\StudentController::class, 'uploadOfferLetter'])->name('upload-offer-letter');
             // Document Verify / Reject
