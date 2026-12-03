@@ -332,7 +332,7 @@
                 <form action="{{ route('university.students.pdf-request', $student) }}"
                       method="POST"
                       target="_blank"
-                      @submit="if (exportReason.trim().length < 5) { $event.preventDefault(); alert('Please enter a valid export reason (at least 5 characters).'); $refs.dossierReasonInput?.focus(); } else { setTimeout(() => { dossierExportOpen = false; exportReason = ''; }, 250); }"
+                      @submit="if (exportReason.trim().length < 5) { $event.preventDefault(); window.uniAlert('Please enter a valid export reason (at least 5 characters).', 'Export Reason Required').then(() => { $refs.dossierReasonInput?.focus(); }); } else { setTimeout(() => { dossierExportOpen = false; exportReason = ''; }, 250); }"
                       class="p-6 space-y-4">
                     @csrf
 

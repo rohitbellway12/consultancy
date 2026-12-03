@@ -1004,6 +1004,54 @@ class StudentController extends Controller
     }
 
     /* ─────────────────────────────────────────────────────────────
+     | DELETE STUDENT(S) — SINGLE & BULK
+     |───────────────────────────────────────────────────────────── */
+    public function destroy(Student $student)
+    {
+        $name = $student->full_name;
+        $this->deleteStudentsAndDocuments([$student->id]);
+
+        $this->log('delete', 'students', "Deleted student: {$name}");
+
+        return back()->with('success', "Student \"{$name}\" deleted successfully.");
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $data = $request->validate([
+            'ids'   => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:students,id'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $data['ids'])));
+        $deletedCount = $this->deleteStudentsAndDocuments($ids);
+
+        $this->log('delete', 'students', "Bulk deleted {$deletedCount} student(s)");
+
+        return back()->with('success', "{$deletedCount} student(s) deleted successfully.");
+    }
+
+    private function deleteStudentsAndDocuments(array $studentIds): int
+    {
+        $students = Student::with('documents')->whereIn('id', $studentIds)->get();
+        if ($students->isEmpty()) {
+            return 0;
+        }
+
+        foreach ($students as $student) {
+            foreach ($student->documents as $doc) {
+                if ($doc->file_path && Storage::disk('public')->exists($doc->file_path)) {
+                    Storage::disk('public')->delete($doc->file_path);
+                }
+                $doc->delete();
+            }
+            $student->delete();
+        }
+
+        return $students->count();
+    }
+
+    /* ─────────────────────────────────────────────────────────────
      | PRIVATE: Send email to agent (silently catch errors)
      |───────────────────────────────────────────────────────────── */
     private function sendAgentEmail(

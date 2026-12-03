@@ -84,7 +84,9 @@
 
                                 <form action="{{ route('admin.faqs.destroy', $faq) }}"
                                       method="POST"
-                                      onsubmit="return confirm('Delete this FAQ?')">
+                                      data-confirm-title="Delete FAQ?"
+                                      data-confirm="Delete this FAQ?"
+                                      data-confirm-btn="Yes, Delete">
                                     @csrf
                                     @method('DELETE')
 

@@ -93,6 +93,42 @@
 
     <!-- Universities Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <!-- Bulk Selection Toolbar -->
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                <span class="font-bold text-slate-700">
+                    Showing {{ $universities->firstItem() ?? 0 }}&ndash;{{ $universities->lastItem() ?? 0 }} of {{ $universities->total() }} university(ies)
+                </span>
+                <span id="selectedUnisBadge"
+                      class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[11px]">
+                    <i class="fa-solid fa-check-double text-[10px]"></i>
+                    <span id="selectedUnisCount">0</span> selected
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button"
+                        id="clearUniSelectionBtn"
+                        onclick="clearUniSelection()"
+                        class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+                    Unselect
+                </button>
+                <button type="button"
+                        id="bulkDeleteUnisBtn"
+                        onclick="confirmBulkDeleteUnis()"
+                        disabled
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-400 cursor-not-allowed">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span id="bulkDeleteUnisLabel">Delete Selected</span>
+                </button>
+            </div>
+        </div>
+
+        <form id="bulkDeleteUnisForm" action="{{ route('admin.universities.bulk-delete') }}" method="POST" class="hidden">
+            @csrf
+            <div id="bulkDeleteUnisContainer"></div>
+        </form>
+
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50/80 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200/80">
@@ -188,11 +224,13 @@
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
                                 <form action="{{ route('admin.universities.destroy', $uni) }}" method="POST" class="inline"
-                                      onsubmit="return confirm('Are you sure you want to delete {{ addslashes($uni->name) }}?');">
+                                      data-confirm-title="Delete University?"
+                                      data-confirm="Delete {{ addslashes($uni->name) }}? Any assigned students will remain in the directory with no university assigned."
+                                      data-confirm-btn="Yes, Delete">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" title="Delete University"
-                                            class="p-2 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+                                            class="p-2 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 </form>
@@ -431,7 +469,7 @@
         </div>
 
         <form id="notifyForm" action="{{ route('admin.universities.broadcast') }}" method="POST" enctype="multipart/form-data"
-              onsubmit="if(document.getElementById('targetModeSelected').checked && document.querySelectorAll('.modal-uni-checkbox:checked').length === 0){ alert('Please select at least 1 university.'); return false; } return true;"
+              onsubmit="if(document.getElementById('targetModeSelected').checked && document.querySelectorAll('.modal-uni-checkbox:checked').length === 0){ window.adminSwalAlert('Please select at least 1 university.', 'Select University'); return false; } return true;"
               class="space-y-4">
             @csrf
 
@@ -531,7 +569,9 @@
             <div class="flex items-center gap-2">
                 @if($sentNotifications->isNotEmpty())
                 <form action="{{ route('admin.universities.notifications.clear-all') }}" method="POST"
-                      onsubmit="return confirm('Delete ALL previous university notifications?');">
+                      data-confirm-title="Clear All Notifications?"
+                      data-confirm="Delete ALL previous university notifications permanently?"
+                      data-confirm-btn="Yes, Clear All">
                     @csrf
                     <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold transition cursor-pointer">
                         <i class="fa-solid fa-trash-can mr-1"></i> Clear All Old
@@ -559,7 +599,10 @@
                 </div>
 
                 <form action="{{ route('admin.universities.notifications.destroy', $sn) }}" method="POST"
-                      onsubmit="return confirm('Delete this notification?');" class="shrink-0">
+                      data-confirm-title="Delete Notification?"
+                      data-confirm="This notification will be permanently removed."
+                      data-confirm-btn="Yes, Delete"
+                      class="shrink-0">
                     @csrf
                     @method('DELETE')
                     <button type="submit" title="Delete notification"
@@ -623,17 +666,76 @@
     function updateUniSelectionCount() {
         const checked = document.querySelectorAll('.uni-table-checkbox:checked');
         const all = document.querySelectorAll('.uni-table-checkbox');
+        const count = checked.length;
         const label = document.getElementById('toolbarNotifyLabel');
         const master = document.getElementById('selectAllUnisCheckbox');
+        const badge = document.getElementById('selectedUnisBadge');
+        const countSpan = document.getElementById('selectedUnisCount');
+        const clearBtn = document.getElementById('clearUniSelectionBtn');
+        const bulkDeleteBtn = document.getElementById('bulkDeleteUnisBtn');
+        const bulkDeleteLabel = document.getElementById('bulkDeleteUnisLabel');
+
+        all.forEach(cb => {
+            const row = cb.closest('tr');
+            if (row) row.classList.toggle('bg-purple-50/30', cb.checked);
+        });
 
         if (label) {
-            label.innerText = checked.length > 0
-                ? 'Notify Selected (' + checked.length + ')'
+            label.innerText = count > 0
+                ? 'Notify Selected (' + count + ')'
                 : 'Send Notification (All / Selected)';
         }
         if (master && all.length > 0) {
-            master.checked = (checked.length === all.length);
+            master.checked = (count === all.length);
+            master.indeterminate = (count > 0 && count < all.length);
         }
+        if (countSpan) countSpan.innerText = count;
+        if (badge) badge.classList.toggle('hidden', count === 0);
+        if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+
+        if (bulkDeleteBtn) {
+            if (count > 0) {
+                bulkDeleteBtn.disabled = false;
+                bulkDeleteBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition bg-rose-600 hover:bg-rose-700 text-white shadow-sm cursor-pointer';
+                if (bulkDeleteLabel) bulkDeleteLabel.innerText = 'Delete Selected (' + count + ')';
+            } else {
+                bulkDeleteBtn.disabled = true;
+                bulkDeleteBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-400 cursor-not-allowed';
+                if (bulkDeleteLabel) bulkDeleteLabel.innerText = 'Delete Selected';
+            }
+        }
+    }
+
+    function clearUniSelection() {
+        document.querySelectorAll('.uni-table-checkbox').forEach(cb => cb.checked = false);
+        updateUniSelectionCount();
+    }
+
+    function confirmBulkDeleteUnis() {
+        const checked = Array.from(document.querySelectorAll('.uni-table-checkbox:checked'));
+        if (checked.length === 0) return;
+
+        window.adminConfirm({
+            title: `Delete ${checked.length} university(ies)?`,
+            text: `Are you sure you want to delete ${checked.length} selected university(ies)? Any assigned students will stay in the directory as Unassigned.`,
+            icon: 'warning',
+            confirmText: 'Yes, Delete',
+            confirmColor: '#e11d48',
+        }, function () {
+            const container = document.getElementById('bulkDeleteUnisContainer');
+            const form = document.getElementById('bulkDeleteUnisForm');
+            if (!container || !form) return;
+
+            container.innerHTML = '';
+            checked.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = cb.value;
+                container.appendChild(input);
+            });
+            form.submit();
+        });
     }
 
     function openNotifyFromToolbar() {

@@ -280,7 +280,10 @@
                                     </div>
 
                                     <form action="{{ route('university.profile.cancel_password_reset') }}" method="POST"
-                                          onsubmit="return confirm('Cancel this password reset request?');">
+                                          data-confirm-title="Cancel Reset Request?"
+                                          data-confirm="Cancel this password reset request?"
+                                          data-confirm-btn="Yes, Cancel Request"
+                                          data-confirm-color="#e11d48">
                                         @csrf
                                         <button type="submit"
                                                 class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 rounded-lg text-[11px] font-bold border border-rose-200 transition cursor-pointer">

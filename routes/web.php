@@ -198,6 +198,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/export-logs/bulk-delete', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'bulkDestroyExportLogs'])->name('export-logs.bulk-delete');
             Route::delete('/export-logs/{exportLog}', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'destroyExportLog'])->name('export-logs.destroy');
             Route::post('/', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'store'])->name('store');
+            Route::post('/bulk-delete', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'bulkDestroy'])->name('bulk-delete');
             Route::post('/broadcast', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'broadcastNotification'])->name('broadcast');
             Route::post('/notifications/clear-all', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'clearAllNotifications'])->name('notifications.clear-all');
             Route::delete('/notifications/{notification}', [\App\Http\Controllers\Admin\AdminUniversityController::class, 'destroyNotification'])->name('notifications.destroy');
@@ -219,10 +220,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\StudentController::class, 'index'])->name('index');
             Route::get('/import-template', [\App\Http\Controllers\Admin\StudentController::class, 'downloadImportTemplate'])->name('import-template');
             Route::post('/import', [\App\Http\Controllers\Admin\StudentController::class, 'importExcel'])->name('import');
+            Route::post('/bulk-delete', [\App\Http\Controllers\Admin\StudentController::class, 'bulkDestroy'])->name('bulk-delete');
             Route::get('/create', [\App\Http\Controllers\Admin\StudentController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\StudentController::class, 'store'])->name('store');
             Route::get('/{student}/edit', [\App\Http\Controllers\Admin\StudentController::class, 'edit'])->name('edit');
             Route::put('/{student}', [\App\Http\Controllers\Admin\StudentController::class, 'update'])->name('update');
+            Route::delete('/{student}', [\App\Http\Controllers\Admin\StudentController::class, 'destroy'])->name('destroy');
             Route::get('/{student}', [\App\Http\Controllers\Admin\StudentController::class, 'show'])->name('show');
             Route::put('/{student}/university', [\App\Http\Controllers\Admin\StudentController::class, 'updateUniversity'])->name('update-university');
             Route::put('/{student}/status', [\App\Http\Controllers\Admin\StudentController::class, 'updateStatus'])->name('update-status');

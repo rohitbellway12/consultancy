@@ -59,7 +59,9 @@
                                 <i class="fa-solid fa-pen text-xs"></i>
                             </a>
                             <form action="{{ route('admin.process-steps.destroy', $step) }}" method="POST"
-                                  onsubmit="return confirm('Delete this step?')">
+                                  data-confirm-title="Delete Process Step?"
+                                  data-confirm="Delete this step?"
+                                  data-confirm-btn="Yes, Delete">
                                 @csrf @method('DELETE')
                                 <button type="submit"
                                     class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100 transition">

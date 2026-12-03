@@ -58,7 +58,11 @@
 
                         <td class="py-4 px-5 text-right">
                             <div class="flex items-center justify-end gap-2">
-                                <form action="{{ route('admin.document-removals.approve', $req) }}" method="POST" class="inline" onsubmit="return confirm('Approve document removal? The file will be permanently removed.')">
+                                <form action="{{ route('admin.document-removals.approve', $req) }}" method="POST" class="inline"
+                                      data-confirm-title="Approve Document Removal?"
+                                      data-confirm="Approve document removal? The file will be permanently removed."
+                                      data-confirm-btn="Yes, Approve"
+                                      data-confirm-color="#059669">
                                     @csrf
                                     <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors shadow-sm flex items-center gap-1">
                                         <i class="fa-solid fa-check"></i>

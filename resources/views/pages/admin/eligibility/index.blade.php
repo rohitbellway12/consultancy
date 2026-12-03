@@ -140,7 +140,9 @@
                                 <i class="fa-solid fa-pen"></i>
                             </a>
                             <form action="{{ route('admin.programs.eligibility.destroy', [$program, $field]) }}" method="POST"
-                                  onsubmit="return confirm('Delete this eligibility field?')">
+                                  data-confirm-title="Delete Eligibility Field?"
+                                  data-confirm="Delete this eligibility field?"
+                                  data-confirm-btn="Yes, Delete">
                                 @csrf @method('DELETE')
                                 <button type="submit"
                                         class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition text-xs">

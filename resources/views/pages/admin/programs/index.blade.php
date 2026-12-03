@@ -108,7 +108,9 @@
                                 <i class="fa-solid fa-pen"></i>
                             </a>
                             <form action="{{ route('admin.programs.destroy', $program) }}" method="POST"
-                                  onsubmit="return confirm('Delete this program? All eligibility fields and form sections will also be deleted.')">
+                                  data-confirm-title="Delete Program?"
+                                  data-confirm="Delete this program? All eligibility fields and form sections will also be deleted."
+                                  data-confirm-btn="Yes, Delete">
                                 @csrf @method('DELETE')
                                 <button type="submit" title="Delete"
                                         class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition text-xs">

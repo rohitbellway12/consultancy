@@ -92,7 +92,9 @@
 
                             <form action="{{ route('admin.partners.destroy', $partner) }}"
                                 method="POST"
-                                onsubmit="return confirm('Delete this partner?')">
+                                data-confirm-title="Delete Partner?"
+                                data-confirm="Delete this partner?"
+                                data-confirm-btn="Yes, Delete">
                                 @csrf
                                 @method('DELETE')
 

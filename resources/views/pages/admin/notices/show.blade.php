@@ -216,83 +216,95 @@
 @push('scripts')
 <script>
 function togglePinned(id, currentStatus) {
-    if (!confirm('Are you sure you want to toggle pin status?')) return;
-
-    fetch(`/admin/notices/${id}/toggle-pinned`, {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            showToast(data.message, false);
-            const badge = document.getElementById(`pinnedBadge-${id}`);
-            const btn = document.querySelector(`button[onclick*="togglePinned(${id}"]`);
-            if (data.is_pinned) {
-                badge.className = 'px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold';
-                badge.innerHTML = '<i class="fa-solid fa-thumbtack mr-1"></i> Pinned';
-                if (btn) {
-                    btn.className = 'inline-flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-80 transition';
-                    btn.innerHTML = '<i class="fa-solid fa-thumbtack text-xs"></i> Unpin';
-                    btn.setAttribute('onclick', `togglePinned(${id}, true)`);
+    window.adminConfirm({
+        title: 'Toggle Pin Status?',
+        text: 'Are you sure you want to toggle pin status?',
+        icon: 'question',
+        confirmText: 'Yes, Toggle',
+        confirmColor: '#1a2f5e',
+    }, function() {
+        fetch(`/admin/notices/${id}/toggle-pinned`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, false);
+                const badge = document.getElementById(`pinnedBadge-${id}`);
+                const btn = document.querySelector(`button[onclick*="togglePinned(${id}"]`);
+                if (data.is_pinned) {
+                    badge.className = 'px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold';
+                    badge.innerHTML = '<i class="fa-solid fa-thumbtack mr-1"></i> Pinned';
+                    if (btn) {
+                        btn.className = 'inline-flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-80 transition';
+                        btn.innerHTML = '<i class="fa-solid fa-thumbtack text-xs"></i> Unpin';
+                        btn.setAttribute('onclick', `togglePinned(${id}, true)`);
+                    }
+                } else {
+                    badge.className = 'px-3 py-1 rounded-full bg-gray-50 text-gray-400 text-xs font-bold';
+                    badge.innerHTML = '<i class="fa-solid fa-thumbtack mr-1"></i> Not Pinned';
+                    if (btn) {
+                        btn.className = 'inline-flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-80 transition';
+                        btn.innerHTML = '<i class="fa-solid fa-thumbtack text-xs"></i> Pin';
+                        btn.setAttribute('onclick', `togglePinned(${id}, false)`);
+                    }
                 }
             } else {
-                badge.className = 'px-3 py-1 rounded-full bg-gray-50 text-gray-400 text-xs font-bold';
-                badge.innerHTML = '<i class="fa-solid fa-thumbtack mr-1"></i> Not Pinned';
-                if (btn) {
-                    btn.className = 'inline-flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-80 transition';
-                    btn.innerHTML = '<i class="fa-solid fa-thumbtack text-xs"></i> Pin';
-                    btn.setAttribute('onclick', `togglePinned(${id}, false)`);
-                }
+                showToast('Failed to toggle pin status', true);
             }
-        } else {
-            showToast('Failed to toggle pin status', true);
-        }
-    })
-    .catch(error => {
-        showToast('Error: ' + error.message, true);
+        })
+        .catch(error => {
+            showToast('Error: ' + error.message, true);
+        });
     });
 }
 
 function toggleStatus(id, currentStatus) {
-    if (!confirm('Are you sure you want to change status?')) return;
-
-    fetch(`/admin/notices/${id}/toggle-status`, {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            showToast(data.message, false);
-            const badge = document.getElementById(`statusBadge-${id}`);
-            const statusColors = {
-                'draft': 'gray',
-                'published': 'green',
-                'archived': 'red'
-            };
-            const color = statusColors[data.status] || 'gray';
-            badge.className = `px-3 py-1 rounded-full bg-${color}-50 text-${color}-700 text-xs font-bold`;
-            badge.innerHTML = `<i class="fa-solid fa-circle mr-1"></i> ${data.status.charAt(0).toUpperCase() + data.status.slice(1)}`;
-
-            const btn = document.querySelector(`button[onclick*="toggleStatus(${id}"]`);
-            if (btn) {
-                btn.setAttribute('onclick', `toggleStatus(${id}, '${data.status}')`);
+    window.adminConfirm({
+        title: 'Change Status?',
+        text: 'Are you sure you want to change status?',
+        icon: 'question',
+        confirmText: 'Yes, Change',
+        confirmColor: '#1a2f5e',
+    }, function() {
+        fetch(`/admin/notices/${id}/toggle-status`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
             }
-        } else {
-            showToast('Failed to change status', true);
-        }
-    })
-    .catch(error => {
-        showToast('Error: ' + error.message, true);
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, false);
+                const badge = document.getElementById(`statusBadge-${id}`);
+                const statusColors = {
+                    'draft': 'gray',
+                    'published': 'green',
+                    'archived': 'red'
+                };
+                const color = statusColors[data.status] || 'gray';
+                badge.className = `px-3 py-1 rounded-full bg-${color}-50 text-${color}-700 text-xs font-bold`;
+                badge.innerHTML = `<i class="fa-solid fa-circle mr-1"></i> ${data.status.charAt(0).toUpperCase() + data.status.slice(1)}`;
+
+                const btn = document.querySelector(`button[onclick*="toggleStatus(${id}"]`);
+                if (btn) {
+                    btn.setAttribute('onclick', `toggleStatus(${id}, '${data.status}')`);
+                }
+            } else {
+                showToast('Failed to change status', true);
+            }
+        })
+        .catch(error => {
+            showToast('Error: ' + error.message, true);
+        });
     });
 }
 

@@ -87,7 +87,9 @@
 
                                 <form action="{{ route('admin.services.destroy', $service) }}"
                                       method="POST"
-                                      onsubmit="return confirm('Delete this service?')">
+                                      data-confirm-title="Delete Service?"
+                                      data-confirm="Delete this service?"
+                                      data-confirm-btn="Yes, Delete">
                                     @csrf
                                     @method('DELETE')
 

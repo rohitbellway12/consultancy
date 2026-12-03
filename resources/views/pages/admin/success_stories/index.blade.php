@@ -96,7 +96,9 @@
 
                                 <form action="{{ route('admin.success-stories.destroy', $story) }}"
                                       method="POST"
-                                      onsubmit="return confirm('Delete this success story?')">
+                                      data-confirm-title="Delete Success Story?"
+                                      data-confirm="Delete this success story?"
+                                      data-confirm-btn="Yes, Delete">
                                     @csrf
                                     @method('DELETE')
 

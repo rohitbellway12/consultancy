@@ -217,7 +217,10 @@
                                title="Toggle Status">
                                 <i class="fa-solid fa-rotate text-xs"></i>
                             </button>
-                            <form action="{{ route('admin.notices.destroy', $notice) }}" method="POST" class="inline" onsubmit="return confirm('Delete this notice?')">
+                            <form action="{{ route('admin.notices.destroy', $notice) }}" method="POST" class="inline"
+                                  data-confirm-title="Delete Notice?"
+                                  data-confirm="Delete this notice?"
+                                  data-confirm-btn="Yes, Delete">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit"
@@ -260,66 +263,84 @@ document.getElementById('selectAll').addEventListener('change', function() {
 });
 
 function togglePinned(id) {
-    if (!confirm('Toggle pin status?')) return;
-
-    fetch(`/admin/notices/${id}/toggle-pinned`, {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json',
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            location.reload();
-        }
+    window.adminConfirm({
+        title: 'Toggle Pin Status?',
+        text: 'Do you want to change the pin status of this notice?',
+        icon: 'question',
+        confirmText: 'Yes, Toggle',
+        confirmColor: '#1a2f5e',
+    }, function() {
+        fetch(`/admin/notices/${id}/toggle-pinned`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
     });
 }
 
 function toggleStatus(id) {
-    if (!confirm('Change status?')) return;
-
-    fetch(`/admin/notices/${id}/toggle-status`, {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json',
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            location.reload();
-        }
+    window.adminConfirm({
+        title: 'Change Status?',
+        text: 'Do you want to change the publish status of this notice?',
+        icon: 'question',
+        confirmText: 'Yes, Change',
+        confirmColor: '#1a2f5e',
+    }, function() {
+        fetch(`/admin/notices/${id}/toggle-status`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
     });
 }
 
 function bulkDelete() {
     const selected = document.querySelectorAll('.notice-checkbox:checked');
     if (selected.length === 0) {
-        alert('Please select at least one notice to delete.');
+        window.adminSwalAlert('Please select at least one notice to delete.', 'No Notice Selected');
         return;
     }
 
-    if (!confirm(`Are you sure you want to delete ${selected.length} notice(s)?`)) return;
+    window.adminConfirm({
+        title: `Delete ${selected.length} notice(s)?`,
+        text: `Are you sure you want to delete ${selected.length} notice(s)? This cannot be undone.`,
+        icon: 'warning',
+        confirmText: 'Yes, Delete',
+        confirmColor: '#dc2626',
+    }, function() {
+        const ids = Array.from(selected).map(cb => cb.value);
 
-    const ids = Array.from(selected).map(cb => cb.value);
-
-    fetch('{{ route("admin.notices.bulk-delete") }}', {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ids: ids })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            location.reload();
-        }
+        fetch('{{ route("admin.notices.bulk-delete") }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ ids: ids })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
     });
 }
 </script>

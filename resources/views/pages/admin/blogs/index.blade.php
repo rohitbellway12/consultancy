@@ -113,7 +113,9 @@
                             {{-- Delete --}}
                             <form action="{{ route('admin.blogs.destroy', $blog) }}"
                                 method="POST"
-                                onsubmit="return confirm('Delete this blog post?')">
+                                data-confirm-title="Delete Blog Post?"
+                                data-confirm="Delete this blog post?"
+                                data-confirm-btn="Yes, Delete">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit"

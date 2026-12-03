@@ -136,7 +136,9 @@
                             </a>
 
                             <form action="{{ route('admin.programs.form-builder.sections.destroy', [$program, $section]) }}" method="POST"
-                                  onsubmit="return confirm('Delete this section and all its fields?')">
+                                  data-confirm-title="Delete Section?"
+                                  data-confirm="Delete this section and all its fields?"
+                                  data-confirm-btn="Yes, Delete">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="w-9 h-9 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition">
                                     <i class="fa-solid fa-trash text-xs"></i>
@@ -217,7 +219,9 @@
                                                         </a>
 
                                                         <form action="{{ route('admin.programs.form-builder.fields.destroy', [$program, $section, $field]) }}" method="POST"
-                                                              onsubmit="return confirm('Delete this field?')">
+                                                              data-confirm-title="Delete Field?"
+                                                              data-confirm="Delete this field?"
+                                                              data-confirm-btn="Yes, Delete">
                                                             @csrf @method('DELETE')
                                                             <button type="submit"
                                                                     class="w-8 h-8 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 flex items-center justify-center transition">

@@ -726,6 +726,63 @@
             if (errorMsg) window.adminToast('error', errorMsg);
             if (validationMsg) window.adminToast('error', validationMsg);
         }
+
+        window.adminConfirm = function(options, onConfirm) {
+            var opts = typeof options === 'string' ? { text: options } : (options || {});
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: opts.title || 'Are you sure?',
+                    text: opts.text || '',
+                    icon: opts.icon || 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: opts.confirmColor || '#e11d48',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: opts.confirmText || 'Yes, Confirm',
+                    cancelButtonText: opts.cancelText || 'Cancel',
+                    reverseButtons: true,
+                }).then(function(result) {
+                    if (result.isConfirmed && typeof onConfirm === 'function') {
+                        onConfirm();
+                    }
+                });
+            } else if (window.confirm(opts.text || opts.title || 'Are you sure?')) {
+                if (typeof onConfirm === 'function') onConfirm();
+            }
+        };
+
+        window.adminSwalAlert = function(message, title, icon) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: title || 'Notice',
+                    text: message || '',
+                    icon: icon || 'warning',
+                    confirmButtonColor: '#1a2f5e',
+                    confirmButtonText: 'OK',
+                });
+            } else {
+                window.alert(message || '');
+            }
+        };
+
+        document.addEventListener('submit', function(e) {
+            var form = e.target;
+            if (!form || !form.matches || !form.matches('form[data-confirm]')) return;
+            if (form.dataset.confirmed === 'true') {
+                form.dataset.confirmed = '';
+                return;
+            }
+            e.preventDefault();
+            window.adminConfirm({
+                title: form.dataset.confirmTitle || 'Are you sure?',
+                text: form.dataset.confirm || '',
+                icon: form.dataset.confirmIcon || 'warning',
+                confirmText: form.dataset.confirmBtn || 'Yes, Delete',
+                confirmColor: form.dataset.confirmColor || '#e11d48',
+            }, function() {
+                form.dataset.confirmed = 'true';
+                form.submit();
+            });
+        });
     </script>
 </body>
 

@@ -184,7 +184,9 @@
                     </div>
 
                     <form action="{{ route('admin.contact-messages.destroy', $contactMessage) }}" method="POST"
-                          onsubmit="return confirm('Delete this message?')">
+                          data-confirm-title="Delete Message?"
+                          data-confirm="Delete this message?"
+                          data-confirm-btn="Yes, Delete">
                         @csrf
                         @method('DELETE')
                         <button type="submit"

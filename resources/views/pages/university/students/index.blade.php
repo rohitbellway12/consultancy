@@ -864,8 +864,8 @@
         const textarea = document.getElementById('exportReasonTextarea');
         if (!textarea || textarea.value.trim().length < 5) {
             event.preventDefault();
-            alert('Please enter a valid export reason (at least 5 characters).');
-            if (textarea) textarea.focus();
+            window.uniAlert('Please enter a valid export reason (at least 5 characters).', 'Export Reason Required')
+                .then(() => { if (textarea) textarea.focus(); });
             return false;
         }
 

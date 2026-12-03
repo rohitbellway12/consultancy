@@ -90,7 +90,9 @@
 
                                 <form action="{{ route('admin.features.destroy', $feature) }}"
                                       method="POST"
-                                      onsubmit="return confirm('Delete this feature?')">
+                                      data-confirm-title="Delete Feature?"
+                                      data-confirm="Delete this feature?"
+                                      data-confirm-btn="Yes, Delete">
                                     @csrf
                                     @method('DELETE')
 

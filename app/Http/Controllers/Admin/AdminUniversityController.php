@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Student;
 use App\Models\University;
 use App\Models\UniversityExportLog;
 use App\Models\UniversityNotification;
@@ -335,10 +336,68 @@ class AdminUniversityController extends Controller
     public function destroy(University $university)
     {
         $name = $university->name;
-        $university->delete();
+        $this->deleteUniversitiesAndUnlinkStudents([$university->id]);
 
         $this->log('delete', 'universities', "Deleted university: {$name}");
 
-        return redirect()->route('admin.universities.index')->with('success', 'University deleted successfully.');
+        return redirect()->route('admin.universities.index')->with('success', "University \"{$name}\" deleted successfully. Assigned students remain in the directory as Unassigned.");
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $data = $request->validate([
+            'ids'   => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:universities,id'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $data['ids'])));
+        $deletedCount = $this->deleteUniversitiesAndUnlinkStudents($ids);
+
+        $this->log('delete', 'universities', "Bulk deleted {$deletedCount} university(ies)");
+
+        return back()->with('success', "{$deletedCount} university(ies) deleted successfully. Any assigned students remain in the directory as Unassigned.");
+    }
+
+    private function deleteUniversitiesAndUnlinkStudents(array $universityIds): int
+    {
+        $universities = University::whereIn('id', $universityIds)->get(['id', 'name']);
+        if ($universities->isEmpty()) {
+            return 0;
+        }
+
+        $names = $universities->pluck('name')->filter()->unique()->values()->all();
+
+        // Keep student records intact; clear university assignment and stored name
+        Student::whereIn('university_id', $universityIds)->update([
+            'university_id'   => null,
+            'university_name' => null,
+        ]);
+
+        if (! empty($names)) {
+            Student::whereNull('university_id')
+                ->whereIn('university_name', $names)
+                ->update(['university_name' => null]);
+        }
+
+        // Remove notification attachment files belonging exclusively to these universities
+        $attachmentPaths = UniversityNotification::whereIn('university_id', $universityIds)
+            ->whereNotNull('attachment_path')
+            ->pluck('attachment_path')
+            ->unique();
+
+        foreach ($attachmentPaths as $path) {
+            $stillUsedElsewhere = UniversityNotification::where('attachment_path', $path)
+                ->where(function ($q) use ($universityIds) {
+                    $q->whereNull('university_id')
+                      ->orWhereNotIn('university_id', $universityIds);
+                })
+                ->exists();
+
+            if (! $stillUsedElsewhere && Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+
+        return University::whereIn('id', $universityIds)->delete();
     }
 }
