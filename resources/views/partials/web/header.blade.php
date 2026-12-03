@@ -1,15 +1,15 @@
 {{-- ===================== TOP BAR ===================== --}}
-<div class="bg-primary text-white text-xs py-2 px-6 hidden md:flex justify-between items-center">
-    <div class="flex gap-6">
-        <span class="flex items-center gap-1.5">
+<div class="bg-primary text-white text-xs py-2 px-4 lg:px-6 hidden md:flex flex-wrap justify-between items-center gap-2">
+    <div class="flex items-center gap-3 lg:gap-6 min-w-0">
+        <span class="flex items-center gap-1.5 whitespace-nowrap">
             <i class="fa-solid fa-phone text-gold"></i>
             {{ $siteSetting->contact_phone ?? '+82 10-6552-8264' }}
         </span>
-        <span class="flex items-center gap-1.5">
+        <span class="flex items-center gap-1.5 truncate">
             <i class="fa-solid fa-envelope text-gold"></i>
             {{ $siteSetting->contact_email ?? 'info@reiac.com' }}
         </span>
-        <span class="flex items-center gap-1.5">
+        <span class="hidden xl:flex items-center gap-1.5 whitespace-nowrap">
             <i class="fa-regular fa-clock text-gold"></i>
             {{ $siteSetting->contact_hours ?? 'Mon - Sun: 9:00 AM - 8:00 PM (KST)' }}
         </span>
@@ -37,6 +37,12 @@
         </button>
     </div> -->
 <div class="flex items-center justify-between gap-4">
+
+    <a href="{{ route('university.login') }}"
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold text-[#061d43] hover:bg-white font-bold text-[11px] transition shadow-xs">
+        <i class="fa-solid fa-building-columns text-[10px]"></i>
+        <span>Student Management System</span>
+    </a>
 
     <!-- Social Icons -->
     <div class="flex items-center gap-3 text-sm">
@@ -250,7 +256,7 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1 transition-al
             </a>
 
             {{-- Desktop Navigation --}}
-            <nav class="hidden lg:flex items-center gap-5 text-[13px] font-medium text-gray-700">
+            <nav class="hidden lg:flex items-center gap-3 xl:gap-5 text-xs xl:text-[13px] font-medium text-gray-700 whitespace-nowrap">
 
                 <a href="{{ route('home') }}"
                     class="{{ request()->routeIs('home') ? $activeClass : $normalClass }}">
@@ -457,6 +463,11 @@ $normalClass = 'hover:text-gold border-b-2 border-transparent pb-1 transition-al
                     Become an Agent
                 </a>
                 @endauth
+                <a href="{{ route('university.login') }}"
+                    class="mt-2 block w-full text-center bg-[#0c1b33] text-white border border-gold/40 px-4 py-3 rounded-lg font-semibold hover:bg-gold hover:text-[#061d43] transition inline-flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-building-columns"></i>
+                    Student Management System
+                </a>
             </div>
 
         </div>

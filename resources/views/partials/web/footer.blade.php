@@ -36,14 +36,14 @@
         </div>
 
         {{-- Buttons --}}
-        <div class="flex flex-col sm:flex-row gap-6">
+        <div class="flex flex-col sm:flex-row gap-3.5 sm:gap-5 w-full lg:w-auto">
             <a href="{{ route('apply.index') }}"
-                class="bg-gold text-white px-10 py-4 rounded-md font-bold shadow hover:opacity-90 transition">
+                class="text-center bg-gold text-white px-6 sm:px-10 py-3.5 sm:py-4 rounded-md font-bold shadow hover:opacity-90 transition w-full sm:w-auto">
                 Get Free Consultation →
             </a>
 
             <a href="{{ route('contact') }}"
-                class="border-2 border-white/40 text-white px-10 py-4 rounded-md font-bold hover:bg-white hover:text-primary transition">
+                class="text-center border-2 border-white/40 text-white px-6 sm:px-10 py-3.5 sm:py-4 rounded-md font-bold hover:bg-white hover:text-primary transition w-full sm:w-auto">
                 Contact Us →
             </a>
         </div>
@@ -74,7 +74,6 @@
                         @endif
 
                     </a>
-                </a>
             </div>
             <p class="text-xs leading-relaxed">REIAC is a trusted education consultancy connecting students and institutions to global opportunities.</p>
             <div class="flex gap-3 mt-4">
@@ -93,6 +92,7 @@
                 <li><a href="{{ route('apply.index') }}" class="hover:text-gold">For Students</a></li>
                 <li><a href="{{ url('/community') }}" class="hover:text-gold">Community</a></li>
                 <li><a href="{{route('contact')}}" class="hover:text-gold">Contact Us</a></li>
+                <li><a href="{{ route('university.login') }}" class="hover:text-gold">Student Management System</a></li>
             </ul>
         </div>
 
